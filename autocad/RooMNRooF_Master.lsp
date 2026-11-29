@@ -522,6 +522,14 @@
    ("RMR-OP-ISO"    "PRACTICE"   ( 47 116 181) "Continuous" 18 "ISO 19650 information requirements")
    ("RMR-OP-RISK"   "PRACTICE"   (198  93  72) "DASHED"     18 "Risk allowance, expected and residual")
    ("RMR-OP-COMP"   "PRACTICE"   (145 155 160) "Continuous" 13 "Competency matrix and training gaps")
+   ("RMR-PD-QA"     "PRACTICE"   ( 57 137 130) "Continuous" 30 "Quality audit, earned and weighted points")
+   ("RMR-PD-CPD"    "PRACTICE"   ( 47 116 181) "Continuous" 20 "CPD plan, providers and hours")
+   ("RMR-PD-BID"    "PRACTICE"   (198  93  72) "Continuous" 35 "Fee proposal build-up by stage and grade")
+   ("RMR-PD-KPI"    "PRACTICE"   (214 163  76) "Continuous" 25 "Practice KPIs and their RAG bands")
+   ("RMR-PD-LESSON" "PRACTICE"   (150 132 190) "Continuous" 18 "Lessons learnt and the action taken")
+   ("RMR-PD-CAP"    "PRACTICE"   ( 86 104 116) "Continuous" 20 "Staff capacity and allocation")
+   ("RMR-PD-SURV"   "PRACTICE"   ( 31  82 129) "Continuous" 25 "Client survey and net promoter score")
+   ("RMR-PD-POL"    "PRACTICE"   (145 155 160) "DASHED"     18 "Policy review register and next dates")
 
    ;; 14. Presentation / plotting
    ("RMR-PRES-TITLE" "PRESENTATION" (198  93  72) "Continuous" 25 "Title block and brand")
@@ -581,7 +589,7 @@
 ;;; -----------------------------------------------------------------------------
 
 ;;; Suite version, printed by RMR-PALETTE and at load time.
-(setq *RMR-VERSION* "19.0 PRACTICE OPERATIONS SUITE")
+(setq *RMR-VERSION* "20.0 PRACTICE DEVELOPMENT AND QUALITY SUITE")
 
 ;;; Annotation scale factor applied to every PRO symbol command.
 ;;; RMR-SCALE updates it. 1.0 means the drawing is annotated at 1:100 size.
@@ -768,6 +776,7 @@
     ((= (strcase group) "HANDOVER") "RMR-HO-")
     ((= (strcase group) "PORTFOLIO") "RMR-PF-")
     ((= (strcase group) "PRACTICE") "RMR-OP-")
+    ((= (strcase group) "DEVELOPMENT") "RMR-PD-")
     ((= (strcase group) "CONTROL") "RMR-00-")
     (T "RMR-")
   )
@@ -1413,6 +1422,8 @@
     ((= (strcase keyword) "PF") "PORTFOLIO")
     ((= (strcase keyword) "PRACTICE") "PRACTICE")
     ((= (strcase keyword) "OP") "PRACTICE")
+    ((= (strcase keyword) "DEVELOPMENT") "DEVELOPMENT")
+    ((= (strcase keyword) "PD") "DEVELOPMENT")
     ((= (strcase keyword) "ANNOTATION") "ANNOTATION")
     ((= (strcase keyword) "PRESENTATION") "PRESENTATION")
     ((= (strcase keyword) "CONTROL") "CONTROL")
@@ -1859,6 +1870,9 @@
   (princ "\nPractice: RMR-FEASIBILITY, RMR-CONDITIONS, RMR-ISSUEBOOK, RMR-FEESCHEDULE")
   (princ "\nPractice: RMR-RESOURCE, RMR-INFOMGMT, RMR-RISKCOST, RMR-COMPETENCY")
   (princ "\nPractice: RMR-OPSREPORT")
+  (princ "\nDevelopment: RMR-QAUDIT, RMR-CPDPLAN, RMR-BIDBUILD, RMR-PRACTICEKPI")
+  (princ "\nDevelopment: RMR-LESSONS, RMR-CAPACITY, RMR-CLIENTSURVEY, RMR-POLICY")
+  (princ "\nDevelopment: RMR-PDREPORT")
   (princ)
 )
 
@@ -1896,6 +1910,7 @@
       ((= (strcase group) "HANDOVER") "HANDOVER")
       ((= (strcase group) "PORTFOLIO") "PORTFOLIO")
       ((= (strcase group) "PRACTICE") "PRACTICE")
+      ((= (strcase group) "DEVELOPMENT") "DEVELOPMENT")
       ((= (strcase group) "ANNOTATION") "ANNOTATION")
       ((= (strcase group) "PRESENTATION") "PRESENTATION")
       (T "CONTROL")
@@ -1940,7 +1955,7 @@
       (RMR:Text (RMR:PT+ base 0.0 4.0) "CONSULTANT 2D COLOUR STANDARD" 2.5 "RMR-HEAD" "RMR-A-TEXT" *RMR-BRAND-INK*)
       (RMR:Line (RMR:PT+ base 0.0 1.5) (RMR:PT+ base 260.0 1.5) "RMR-A-FRAME" *RMR-BRAND-TEAL*)
       (setq y (- y 6.0))
-      (foreach group '("CONTROL" "MAIN THEME" "FURNITURE" "STRUCTURAL" "PLUMBING" "FACILITY" "SUSTAINABILITY" "SITE" "PROCUREMENT" "HANDOVER" "PORTFOLIO" "PRACTICE" "ANNOTATION" "PRESENTATION")
+      (foreach group '("CONTROL" "MAIN THEME" "FURNITURE" "STRUCTURAL" "PLUMBING" "FACILITY" "SUSTAINABILITY" "SITE" "PROCUREMENT" "HANDOVER" "PORTFOLIO" "PRACTICE" "DEVELOPMENT" "ANNOTATION" "PRESENTATION")
         (setq first T)
         (foreach spec *RMR-LAYER-SPECS*
           (if (= (strcase (nth 1 spec)) group)
@@ -3522,6 +3537,17 @@
   (princ "\n  RMR-COMPETENCY     Competency matrix and training gaps")
   (princ "\n  RMR-OPSREPORT      Practice operations report")
   (princ "\n")
+  (princ "\n Practice development and quality suite")
+  (princ "\n  RMR-QAUDIT         Weighted quality audit across the standard")
+  (princ "\n  RMR-CPDPLAN        CPD plan, hours and completion")
+  (princ "\n  RMR-BIDBUILD       Fee proposal built from stage hours and rates")
+  (princ "\n  RMR-PRACTICEKPI    Practice KPI dashboard with RAG bands")
+  (princ "\n  RMR-LESSONS        Lessons learnt register with actions")
+  (princ "\n  RMR-CAPACITY       Staff capacity and allocation check")
+  (princ "\n  RMR-CLIENTSURVEY   Client survey and net promoter score")
+  (princ "\n  RMR-POLICY         Policy review register")
+  (princ "\n  RMR-PDREPORT       Practice development report")
+  (princ "\n")
   (princ "\n Editable tables near the top of this file")
   (princ "\n  *RMR-LAYER-SPECS*    layer palette and group structure")
   (princ "\n  *RMR-TEXT-STYLES*    fonts, width factors and obliques")
@@ -3615,6 +3641,14 @@
   (princ "\n  *RMR-ISO-SPECS*       ISO 19650 requirements and status")
   (princ "\n  *RMR-RISK-COST-SPECS* risks with probability, impact and response")
   (princ "\n  *RMR-COMPETENCY-SPECS* people, competencies and required levels")
+  (princ "\n  *RMR-QA-SPECS*        quality audit checks, points and weights")
+  (princ "\n  *RMR-CPD-SPECS*       CPD sessions, providers, hours and due months")
+  (princ "\n  *RMR-BID-SPECS*       fee proposal stages, grades, hours and rates")
+  (princ "\n  *RMR-PRACTICE-KPI-SPECS* practice indicators, targets and actuals")
+  (princ "\n  *RMR-LESSON-SPECS*    lessons learnt with the action and its status")
+  (princ "\n  *RMR-CAPACITY-SPECS*  staff contracted and allocated hours")
+  (princ "\n  *RMR-SURVEY-SPECS*    client survey scores and comments")
+  (princ "\n  *RMR-POLICY-SPECS*    policies, owners, review months and intervals")
   (princ "\n")
   (princ "\n Add a personal palette by appending a layer spec:")
   (princ "\n  (\"RMR-X-ITEM\" \"MY GROUP\" (R G B) \"Continuous\" 18 \"Description\")")
@@ -9523,6 +9557,8 @@
       ("PRACTICE" "RMR-FEASIBILITY RMR-CONDITIONS RMR-ISSUEBOOK"
        "RMR-FEESCHEDULE RMR-RESOURCE RMR-INFOMGMT RMR-RISKCOST"
        "RMR-COMPETENCY RMR-OPSREPORT")
+      ("DEVELOPMENT" "RMR-QAUDIT RMR-CPDPLAN RMR-BIDBUILD RMR-PRACTICEKPI"
+       "RMR-LESSONS RMR-CAPACITY RMR-CLIENTSURVEY RMR-POLICY RMR-PDREPORT")
       ("SUSTAINABILITY" "RMR-FABRIC RMR-UVALUES RMR-THERMBRIDGE RMR-ENERGYDEMAND"
        "RMR-CARBON RMR-PV RMR-WATER RMR-DAYLIGHT RMR-OVERHEAT RMR-LZC"
        "RMR-EMBODIED RMR-ESREPORT")
@@ -9577,7 +9613,7 @@
     (progn
       (princ (strcat "\nWritten: " path))
       (princ (strcat "\n" (itoa count)
-                     " commands across 25 pull-down sections."))
+                     " commands across 26 pull-down sections."))
       (princ "\nLoad it with MENULOAD, or CUILOAD for newer builds.")
     )
     (princ "\nCould not write the menu file.")
@@ -10892,6 +10928,13 @@
   (princ)
 )
 
+
+;;; =====================================================================
+;;; PRO 20.0 PRACTICE DEVELOPMENT AND QUALITY SUITE
+;;; The whole-standard quality audit, the CPD plan, the fee proposal,
+;;; the practice KPI dashboard, lessons learnt, capacity, the client
+;;; survey, the policy register and the development report.
+;;; =====================================================================
 
 ;;; =====================================================================
 ;;; PRO 19.0 PRACTICE OPERATIONS SUITE
@@ -17662,6 +17705,878 @@
       )
       (if (RMR:WriteLines path lines)
         (princ (strcat "\nPractice report written: " path))
+        (princ "\nCould not write the report.")
+      )
+    )
+  )
+  (princ)
+)
+
+;;; ============================================================================
+;;; 20.0 PRACTICE DEVELOPMENT AND QUALITY SUITE - editable tables
+;;; ============================================================================
+
+;;; Quality audit: (Ref Check Suite Points Weight Status)
+;;; Weight scales each check, status is PASS, PARTIAL or FAIL.
+(setq *RMR-QA-SPECS*
+  '(
+    ("Q-01" "Layer palette complete"              "STANDARD"      "12" "1.0" "PASS")
+    ("Q-02" "Text and dimension styles present"   "STANDARD"      "10" "1.0" "PASS")
+    ("Q-03" "Title block and sheet frame"         "STANDARD"      "10" "0.5" "PASS")
+    ("Q-04" "Layer naming convention"             "STANDARD"       "8" "0.5" "PASS")
+    ("Q-05" "Annotation scale honoured"           "ANNOTATION"     "8" "1.0" "PARTIAL")
+    ("Q-06" "Hatch library complete"              "PRESENTATION"   "6" "0.5" "PASS")
+    ("Q-07" "Issue register current"              "DOCUMENTATION" "10" "1.0" "PARTIAL")
+    ("Q-08" "Revision control applied"            "DOCUMENTATION" "10" "1.0" "PASS")
+    ("Q-09" "Xrefs bound or attached"             "DELIVERY"       "8" "0.5" "FAIL")
+    ("Q-10" "Plot style and page setup"           "PRODUCTION"     "8" "1.0" "PASS")
+    ("Q-11" "File naming on the CDE"              "INFORMATION"   "10" "1.0" "FAIL")
+    ("Q-12" "Archive and backup run"              "INFORMATION"    "6" "0.5" "PASS")
+  )
+)
+
+;;; CPD plan: (Ref Topic Provider Hours Due Done Attendees)
+;;; Attendees multiply the hours into practice person-hours.
+(setq *RMR-CPD-SPECS*
+  '(
+    ("CP-01" "Fire safety in refurbishment"              "RIBA"      "6.0" "2026-11" "NO"  "8")
+    ("CP-02" "ISO 19650 information management"          "BSI"       "7.0" "2026-12" "NO"  "8")
+    ("CP-03" "Eurocode 5 timber design"                  "IStructE"  "6.0" "2027-02" "NO"  "3")
+    ("CP-04" "Part L 2025 update"                        "CIBSE"     "3.5" "2026-10" "YES" "8")
+    ("CP-05" "Accessibility and inclusive design"        "RIBA"      "4.0" "2027-01" "NO"  "8")
+    ("CP-06" "Contract administration"                   "RICS"      "5.0" "2026-09" "YES" "4")
+    ("CP-07" "Photography for architects"                "Practice"  "2.5" "2027-03" "NO"  "2")
+    ("CP-08" "First aid at work"                         "St John"   "6.0" "2026-08" "YES" "8")
+    ("CP-09" "Practice review and QA seminar"            "Practice"  "3.5" "2027-01" "NO"  "8")
+  )
+)
+
+;;; Bid build-up: (Stage Title Role Hours Rate)
+(setq *RMR-BID-SPECS*
+  '(
+    ("S0" "Strategic definition"     "Director"     "16"  "145")
+    ("S1" "Preparation and brief"    "Architect"    "48"   "92")
+    ("S2" "Concept design"           "Architect"   "120"   "92")
+    ("S3" "Spatial coordination"     "Technologist" "160"  "74")
+    ("S4" "Technical design"         "Technologist" "200"  "74")
+    ("S5" "Manufacture and tender"   "Architect"    "96"   "92")
+    ("S6" "Handover"                 "Technologist"  "40"  "74")
+    ("S7" "In use and aftercare"     "Architect"    "24"   "92")
+  )
+)
+
+;;; Practice KPIs: (Ref KPI Target Actual Unit Direction)
+(setq *RMR-PRACTICE-KPI-SPECS*
+  '(
+    ("PK-01" "Fee income"            "850000" "812000" "GBP"   "HIGHER")
+    ("PK-02" "Utilisation"             "80"   "83.5"   "PC"    "HIGHER")
+    ("PK-03" "Win rate"                "40"   "46"     "PC"    "HIGHER")
+    ("PK-04" "Fee written off"          "3"    "1.8"   "PC"    "LOWER")
+    ("PK-05" "Debtor days"             "45"   "52"     "DAYS"  "LOWER")
+    ("PK-06" "Repeat clients"          "65"   "71"     "PC"    "HIGHER")
+    ("PK-07" "Staff turnover"          "12"    "9"     "PC"    "LOWER")
+    ("PK-08" "CPD hours per person"    "35"   "40"     "HOURS" "HIGHER")
+  )
+)
+
+;;; Lessons learnt: (Ref Project Category Lesson Action Status)
+(setq *RMR-LESSON-SPECS*
+  '(
+    ("LL-01" "Riverside"     "TECHNICAL"   "Roof build-up drawn before the U value was agreed"      "Add a U value gate at stage 4"      "CLOSED")
+    ("LL-02" "Northgate"     "COMMERCIAL"  "Tender returned 12 pc over the cost plan"              "Carry an 8 pc design reserve"       "OPEN")
+    ("LL-03" "Elm Court"     "PROGRAMME"   "Planning condition tracker opened after consent"        "Open the tracker at stage 0"        "CLOSED")
+    ("LL-04" "Harbour Works" "TECHNICAL"   "Utility survey missing when the tender went out"        "Order the survey with the topo"     "OPEN")
+    ("LL-05" "Kingsmead"     "COMPLIANCE"  "Fire strategy query raised at handover"                 "Invite the fire engineer at stage 3" "OPEN")
+    ("LL-06" "Mill Lane"     "DELIVERY"    "Issued set carried a stale xref"                        "Bind and check before every issue"  "CLOSED")
+    ("LL-07" "Park View"     "PROCESS"     "Client decisions lived in email"                        "Use the decision log for all RFIs"  "OPEN")
+    ("LL-08" "Orchard Mews"  "DELIVERY"    "Snagging list duplicated the defect register"           "Keep one defect register"           "CLOSED")
+  )
+)
+
+;;; Staff capacity: (Person Role Contracted Allocated Rate)
+(setq *RMR-CAPACITY-SPECS*
+  '(
+    ("A. Rahman"    "Architect"          "37.5" "34" "92")
+    ("S. Chowdhury" "Technologist"       "37.5" "40" "74")
+    ("M. Islam"     "Structural engineer" "37.5" "30" "84")
+    ("R. Akter"     "Services engineer"  "37.5" "36" "88")
+    ("T. Hasan"     "Quantity surveyor"  "37.5" "38" "78")
+    ("J. Karim"     "Architect"          "30"   "28" "92")
+    ("N. Sultana"   "Technologist"       "22"   "26" "74")
+    ("P. Das"       "Landscape architect" "18"  "12" "68")
+  )
+)
+
+;;; Client survey: (Ref Client Stage Score Comment)
+;;; Scores are 0 to 10; 9 and 10 promote, 7 and 8 are passive, 6 and below
+;;; are detractors.
+(setq *RMR-SURVEY-SPECS*
+  '(
+    ("SV-01" "Northgate Developments" "Technical design" "10" "Clear drawings, quick answers")
+    ("SV-02" "Elm Court LLP"          "Handover"         "9"  "Defects closed inside a month")
+    ("SV-03" "Harbour Works"          "Tender"           "8"  "Good set, slow on the query log")
+    ("SV-04" "Kingsmead Academy"      "Concept"          "9"  "Understood the brief first time")
+    ("SV-05" "Mill Lane Homes"        "Technical design" "6"  "Revision confusion on site")
+    ("SV-06" "Park View Trust"        "In use"           "10" "Aftercare visits were excellent")
+    ("SV-07" "Orchard Mews"           "Handover"         "7"  "Late O&M manual")
+    ("SV-08" "Riverside Residents"    "In use"           "9"  "Would appoint again")
+  )
+)
+
+;;; Practice policies: (Ref Policy Owner Reviewed Interval)
+;;; The next review month is Reviewed plus Interval months.
+(setq *RMR-POLICY-SPECS*
+  '(
+    ("PO-01" "Quality management"           "Partner"   "2026-03" "12")
+    ("PO-02" "Health and safety"            "Director"  "2026-06" "12")
+    ("PO-03" "Information security"         "IT lead"   "2025-11"  "6")
+    ("PO-04" "Environmental management"     "Director"  "2026-01" "12")
+    ("PO-05" "Anti-bribery and gifts"       "Partner"   "2024-09" "24")
+    ("PO-06" "Data protection"              "IT lead"   "2026-02" "12")
+    ("PO-07" "Equality and diversity"       "HR"        "2026-07" "24")
+    ("PO-08" "Continuing professional development" "HR" "2026-09" "12")
+  )
+)
+
+;;; Registers for the quality commands.
+(setq *RMR-QA-LOG* nil)
+(setq *RMR-BID-LOG* nil)
+(setq *RMR-CPD-LOG* nil)
+
+;;; ----------------------------------------------------------------------------
+;;; Helpers: audit scoring, RAG bands, NPS, bid cost and review dates
+;;; ----------------------------------------------------------------------------
+
+(defun RMR:QAEarned (spec / status)
+  ;; Points earned by one audit line: full for PASS, half for PARTIAL.
+  (setq status (strcase (nth 5 spec)))
+  (cond
+    ((= status "PASS") (* (atof (nth 3 spec)) (atof (nth 4 spec))))
+    ((= status "PARTIAL") (* 0.5 (atof (nth 3 spec)) (atof (nth 4 spec))))
+    (T 0.0)
+  )
+)
+
+(defun RMR:QAWeight (spec)
+  (* (atof (nth 3 spec)) (atof (nth 4 spec)))
+)
+
+(defun RMR:QAScore (specs / earned total spec)
+  ;; Weighted percentage of the audit points earned.
+  (setq earned 0.0)
+  (setq total 0.0)
+  (foreach spec specs
+    (setq earned (+ earned (RMR:QAEarned spec)))
+    (setq total (+ total (RMR:QAWeight spec)))
+  )
+  (if (> total 0.0) (* 100.0 (/ earned total)) 0.0)
+)
+
+(defun RMR:QACount (specs status / count spec)
+  (setq count 0)
+  (foreach spec specs
+    (if (= (strcase (nth 5 spec)) (strcase status)) (setq count (1+ count)))
+  )
+  count
+)
+
+(defun RMR:RAGBand (target actual direction / ratio)
+  ;; Green when the target is met, amber inside five per cent, red beyond.
+  (if (> target 0.0)
+    (progn
+      (if (= (strcase direction) "LOWER")
+        (setq ratio (/ actual target))
+        (setq ratio (/ target actual))
+      )
+      (cond
+        ((<= ratio 1.0) "GREEN")
+        ((<= ratio 1.05) "AMBER")
+        (T "RED")
+      )
+    )
+    "GREEN"
+  )
+)
+
+(defun RMR:NPSScore (specs / promoters detractors total spec score)
+  ;; Promoters score 9 or 10, detractors 6 or below, the rest are passive.
+  (setq promoters 0)
+  (setq detractors 0)
+  (setq total 0)
+  (foreach spec specs
+    (setq score (atoi (nth 3 spec)))
+    (setq total (1+ total))
+    (if (>= score 9) (setq promoters (1+ promoters)))
+    (if (<= score 6) (setq detractors (1+ detractors)))
+  )
+  (if (> total 0)
+    (* 100.0 (/ (- promoters detractors) (fix total)))
+    0.0
+  )
+)
+
+(defun RMR:SurveyAverage (specs / total sum spec)
+  (setq total 0)
+  (setq sum 0.0)
+  (foreach spec specs
+    (setq sum (+ sum (atof (nth 3 spec))))
+    (setq total (1+ total))
+  )
+  (if (> total 0) (/ sum total) 0.0)
+)
+
+(defun RMR:CPDOverdue (specs / spec out)
+  ;; Sessions still open whose due month has passed.
+  (setq out '())
+  (foreach spec specs
+    (if (and (/= (strcase (nth 5 spec)) "YES")
+             (= (RMR:DueStatus (RMR:YearMonth (nth 4 spec))) "OVERDUE"))
+      (setq out (append out (list (nth 0 spec))))
+    )
+  )
+  out
+)
+
+(defun RMR:BidCost (specs / cost spec)
+  ;; Hours times rate, summed over the stages.
+  (setq cost 0.0)
+  (foreach spec specs
+    (setq cost (+ cost (* (atof (nth 3 spec)) (atof (nth 4 spec)))))
+  )
+  cost
+)
+
+(defun RMR:BidHours (specs / hours spec)
+  (setq hours 0.0)
+  (foreach spec specs
+    (setq hours (+ hours (atof (nth 3 spec))))
+  )
+  hours
+)
+
+(defun RMR:ReviewMonth (reviewed interval / ym)
+  ;; Reviewed plus interval months, as a YYYY-MM string.
+  (setq ym (RMR:YearMonth reviewed))
+  (if (and ym (> (atoi interval) 0))
+    (progn
+      (setq ym (list (+ (car ym) (/ (+ (1- (cadr ym)) (atoi interval)) 12))
+                     (1+ (rem (+ (1- (cadr ym)) (atoi interval)) 12))))
+      (strcat (itoa (car ym)) "-" (RMR:NumPad2 (cadr ym)))
+    )
+    reviewed
+  )
+)
+
+(defun RMR:CapacityGap (spec / gap)
+  ;; Allocated hours a week minus contracted hours; positive is over-allocated.
+  (setq gap (- (atof (nth 3 spec)) (atof (nth 2 spec))))
+  gap
+)
+
+(defun RMR:JoinList (items separator / out item)
+  ;; Join a list of strings with a separator, for the overdue lists.
+  (setq out "")
+  (foreach item items
+    (if (/= out "") (setq out (strcat out separator)))
+    (setq out (strcat out item))
+  )
+  out
+)
+
+(defun RMR:PracticeRAG (spec)
+  (RMR:RAGBand (atof (nth 2 spec)) (atof (nth 3 spec)) (nth 5 spec))
+)
+;;; ============================================================================
+;;; PRO 20.0 PRACTICE DEVELOPMENT AND QUALITY SUITE
+;;; A whole-standard quality audit, the CPD plan, the fee proposal builder,
+;;; the practice KPI dashboard, the lessons learnt register, the staff
+;;; capacity check, the client survey, the policy review and the report.
+;;; ============================================================================
+
+;;; ----------------------------------------------------------------------------
+;;; 1. Quality audit across the whole standard
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-QAUDIT (/ base s rows row head colw cy score verdict passed
+                     partial failed check)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (foreach row *RMR-QA-SPECS*
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 38)
+                               (RMR:Shorten (nth 2 row) 20)
+                               (RMR:QAEarned row)
+                               (RMR:QAWeight row)
+                               (nth 5 row))))))
+  (setq score (RMR:QAScore *RMR-QA-SPECS*))
+  (setq verdict (RMR:AuditVerdict score))
+  (setq passed (RMR:QACount *RMR-QA-SPECS* "PASS"))
+  (setq partial (RMR:QACount *RMR-QA-SPECS* "PARTIAL"))
+  (setq failed (RMR:QACount *RMR-QA-SPECS* "FAIL"))
+  (setq base (getpoint "\nTop-left corner of the quality audit: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "PRACTICE QUALITY AUDIT  |  RMR-QAUDIT" (* 3.4 s)
+                "RMR-HEAD" "RMR-PD-QA" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "weighted points earned: a PARTIAL earns half, a FAIL earns nothing"
+                (* 1.9 s) "RMR-NOTE" "RMR-PD-QA" *RMR-BRAND-SLATE*)
+      (setq head (list "REF" "CHECK" "SUITE" "EARNED" "WEIGHT" "STATUS"))
+      (setq colw (list (* 18.0 s) (* 96.0 s) (* 46.0 s) (* 24.0 s)
+                       (* 24.0 s) (* 26.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat (RMR:Num score 1) " PC  |  " verdict
+                        "  |  " (itoa passed) " PASS  " (itoa partial)
+                        " PARTIAL  " (itoa failed) " FAIL")
+                (* 2.6 s) "RMR-NUMBER" "RMR-PD-QA"
+                (if (>= score 90.0) *RMR-BRAND-TEAL* *RMR-BRAND-TERRA*))
+      (setq check (if (= verdict "CERTIFIED")
+                    "the standard is certified: archive the audit with the office manual"
+                    "close the failed lines before the next audit"))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 18.0 s))) check
+                (* 1.9 s) "RMR-NOTE" "RMR-PD-QA" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nQuality audit: " (RMR:Num score 1) " pc, " verdict "."))
+      (setq *RMR-QA-LOG*
+        (append *RMR-QA-LOG*
+                (list (list "QAUDIT" (RMR:Num score 1) verdict
+                            (strcat (itoa failed) " fail")))))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "QAUDIT" (RMR:Num score 1) verdict ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 2. CPD plan and completion
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-CPDPLAN (/ base s rows row head colw cy hours done due
+                      people band)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq hours 0.0)
+  (setq done 0)
+  (setq due '())
+  (foreach row *RMR-CPD-SPECS*
+    (setq hours (+ hours (* (atof (nth 3 row)) (atof (nth 6 row)))))
+    (if (= (strcase (nth 5 row)) "YES") (setq done (1+ done)))
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 40)
+                               (nth 2 row)
+                               (strcat (nth 3 row) " x " (nth 6 row))
+                               (RMR:MonthText (RMR:YearMonth (nth 4 row)))
+                               (if (= (strcase (nth 5 row)) "YES") "DONE" "OPEN")))))
+  )
+  (setq due (RMR:CPDOverdue *RMR-CPD-SPECS*))
+  (setq people (max 1 (length *RMR-CAPACITY-SPECS*)))
+  (setq band (cond
+               ((>= (/ hours people) 35.0) "ABOVE THE 35 HOUR BENCHMARK")
+               ((>= (/ hours people) 25.0) "NEAR THE 35 HOUR BENCHMARK")
+               (T "BELOW THE 35 HOUR BENCHMARK")))
+  (setq base (getpoint "\nTop-left corner of the CPD plan: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "CPD PLAN AND COMPLETION  |  RMR-CPDPLAN" (* 3.4 s)
+                "RMR-HEAD" "RMR-PD-CPD" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "every session in the table, with its provider, hours, attendees and the month it falls due"
+                (* 1.9 s) "RMR-NOTE" "RMR-PD-CPD" *RMR-BRAND-SLATE*)
+      (setq head (list "REF" "SESSION" "PROVIDER" "HRS x ATT" "DUE" "STATUS"))
+      (setq colw (list (* 18.0 s) (* 94.0 s) (* 26.0 s) (* 30.0 s)
+                       (* 26.0 s) (* 22.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat (RMR:Num hours 0) " PERSON-HOURS  |  "
+                        (RMR:Num (/ hours people) 1) " PER PERSON  |  "
+                        (itoa done) " OF " (itoa (length *RMR-CPD-SPECS*))
+                        " COMPLETE")
+                (* 2.5 s) "RMR-NUMBER" "RMR-PD-CPD" *RMR-BRAND-TEAL*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 18.0 s))) band
+                (* 2.1 s) "RMR-NUMBER" "RMR-PD-CPD" *RMR-BRAND-TEAL*)
+      (if due
+        (RMR:Text (RMR:PT+ base 0.0 (- cy (* 25.0 s)))
+                  (strcat "OVERDUE  " (RMR:JoinList due ", "))
+                  (* 1.9 s) "RMR-NOTE" "RMR-PD-CPD" *RMR-BRAND-TERRA*)
+        (RMR:Text (RMR:PT+ base 0.0 (- cy (* 25.0 s)))
+                  "nothing overdue in the plan"
+                  (* 1.9 s) "RMR-NOTE" "RMR-PD-CPD" *RMR-BRAND-SLATE*)
+      )
+      (princ (strcat "\nCPD: " (RMR:Num hours 0) " hours, "
+                     (itoa done) " complete, " (itoa (length due)) " overdue."))
+      (setq *RMR-CPD-LOG*
+        (append *RMR-CPD-LOG*
+                (list (list "CPDPLAN" (RMR:Num hours 0)
+                            (itoa done) (itoa (length due))))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 3. Fee proposal builder
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-BIDBUILD (/ base s rows row head colw cy hours cost fee
+                       contingency expenses vat total margin days rate)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq hours (RMR:BidHours *RMR-BID-SPECS*))
+  (setq cost (RMR:BidCost *RMR-BID-SPECS*))
+  (setq contingency (RMR:PromptReal "Design and programme contingency, per cent" 8.0))
+  (setq expenses (RMR:PromptReal "Expenses and disbursements, pounds" 4500.0))
+  (setq margin (RMR:PromptReal "Profit and central overhead, per cent" 18.0))
+  (setq fee (* (+ cost (* cost (/ contingency 100.0))) (+ 1.0 (/ margin 100.0))))
+  (setq total (+ fee expenses))
+  (setq vat (* total 0.2))
+  (foreach row *RMR-BID-SPECS*
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 32)
+                               (RMR:Shorten (nth 2 row) 18) (nth 3 row)
+                               (nth 4 row)
+                               (RMR:Money (* (atof (nth 3 row))
+                                             (atof (nth 4 row))))))))
+  )
+  (setq days (/ hours 7.5))
+  (setq base (getpoint "\nTop-left corner of the fee proposal: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "FEE PROPOSAL BUILD-UP  |  RMR-BIDBUILD" (* 3.4 s)
+                "RMR-HEAD" "RMR-PD-BID" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "hours by stage and grade, then contingency, expenses, overhead and VAT"
+                (* 1.9 s) "RMR-NOTE" "RMR-PD-BID" *RMR-BRAND-SLATE*)
+      (setq head (list "STAGE" "WORK STAGE" "GRADE" "HRS" "RATE" "COST"))
+      (setq colw (list (* 18.0 s) (* 82.0 s) (* 34.0 s) (* 18.0 s)
+                       (* 20.0 s) (* 28.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat "DIRECT COST  " (RMR:Money cost) "  |  "
+                        (RMR:Num hours 0) " HOURS  |  " (RMR:Num days 0)
+                        " DAYS AT 7.5 HOURS")
+                (* 2.3 s) "RMR-NUMBER" "RMR-PD-BID" *RMR-BRAND-INK*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 18.0 s)))
+                (strcat "CONTINGENCY " (RMR:Num contingency 1) " pc  |  "
+                        "PROFIT " (RMR:Num margin 1) " pc  |  EXPENSES "
+                        (RMR:Money expenses))
+                (* 2.0 s) "RMR-NOTE" "RMR-PD-BID" *RMR-BRAND-SLATE*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 27.0 s)))
+                (strcat "FEE  " (RMR:Money total) "  +  VAT  "
+                        (RMR:Money vat) "  =  " (RMR:Money (+ total vat)))
+                (* 2.8 s) "RMR-NUMBER" "RMR-PD-BID" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 35.0 s)))
+                (strcat "effective day rate  " (RMR:Money (/ total days))
+                        "  |  the rate the client sees is the blended one")
+                (* 1.9 s) "RMR-NOTE" "RMR-PD-BID" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nFee proposal: " (RMR:Num hours 0) " hours, "
+                     (RMR:Money total) " fee, " (RMR:Money (+ total vat))
+                     " with VAT."))
+      (setq *RMR-BID-LOG*
+        (append *RMR-BID-LOG*
+                (list (list "BIDBUILD" (RMR:Num hours 0) (RMR:Money total)
+                            (RMR:Money (+ total vat))))))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "BIDBUILD" (RMR:Num hours 0) (RMR:Money total) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 4. Practice KPI dashboard
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-PRACTICEKPI (/ base s rows row head colw cy green amber red band)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq green 0)
+  (setq amber 0)
+  (setq red 0)
+  (foreach row *RMR-PRACTICE-KPI-SPECS*
+    (setq band (RMR:PracticeRAG row))
+    (cond
+      ((= band "GREEN") (setq green (1+ green)))
+      ((= band "AMBER") (setq amber (1+ amber)))
+      (T (setq red (1+ red)))
+    )
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 30)
+                               (nth 2 row) (nth 3 row) (nth 4 row) band))))
+  )
+  (setq base (getpoint "\nTop-left corner of the practice dashboard: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "PRACTICE KPI DASHBOARD  |  RMR-PRACTICEKPI" (* 3.4 s)
+                "RMR-HEAD" "RMR-PD-KPI" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "green where the target is met, amber within five per cent, red beyond"
+                (* 1.9 s) "RMR-NOTE" "RMR-PD-KPI" *RMR-BRAND-SLATE*)
+      (setq head (list "REF" "INDICATOR" "TARGET" "ACTUAL" "UNIT" "RAG"))
+      (setq colw (list (* 18.0 s) (* 80.0 s) (* 24.0 s) (* 24.0 s)
+                       (* 22.0 s) (* 24.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat (itoa green) " GREEN  |  " (itoa amber) " AMBER  |  "
+                        (itoa red) " RED")
+                (* 2.6 s) "RMR-NUMBER" "RMR-PD-KPI"
+                (if (> red 0) *RMR-BRAND-TERRA* *RMR-BRAND-TEAL*))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 18.0 s)))
+                (if (> red 0)
+                  "a red indicator needs an action, not a footnote"
+                  "every indicator is at or inside five per cent of target")
+                (* 1.9 s) "RMR-NOTE" "RMR-PD-KPI" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nPractice KPIs: " (itoa green) " green, " (itoa amber)
+                     " amber, " (itoa red) " red."))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "PRACTICEKPI" (itoa green) (itoa red) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 5. Lessons learnt register
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-LESSONS (/ base s rows row head colw cy open closed band)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq open 0)
+  (setq closed 0)
+  (foreach row *RMR-LESSON-SPECS*
+    (if (= (strcase (nth 4 row)) "CLOSED")
+      (setq closed (1+ closed))
+      (setq open (1+ open))
+    )
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 16)
+                               (RMR:Shorten (nth 2 row) 14)
+                               (RMR:Shorten (nth 3 row) 46)
+                               (RMR:Shorten (nth 4 row) 40)
+                               (nth 5 row))))))
+  (setq band (if (> open 0) "OPEN ACTIONS" "ALL CLOSED"))
+  (setq base (getpoint "\nTop-left corner of the lessons register: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "LESSONS LEARNT  |  RMR-LESSONS" (* 3.4 s)
+                "RMR-HEAD" "RMR-PD-LESSON" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "what happened, what changes, and whether the change was made"
+                (* 1.9 s) "RMR-NOTE" "RMR-PD-LESSON" *RMR-BRAND-SLATE*)
+      (setq head (list "REF" "PROJECT" "CATEGORY" "LESSON" "ACTION" "STATUS"))
+      (setq colw (list (* 18.0 s) (* 34.0 s) (* 30.0 s) (* 96.0 s)
+                       (* 82.0 s) (* 24.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat (itoa open) " OPEN  |  " (itoa closed) " CLOSED  |  "
+                        band)
+                (* 2.5 s) "RMR-NUMBER" "RMR-PD-LESSON"
+                (if (> open 0) *RMR-BRAND-GOLD* *RMR-BRAND-TEAL*))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 18.0 s)))
+                "a lesson with an open action is a risk the practice has already paid for"
+                (* 1.9 s) "RMR-NOTE" "RMR-PD-LESSON" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nLessons: " (itoa open) " open, " (itoa closed)
+                     " closed."))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "LESSONS" (itoa open) (itoa closed) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 6. Staff capacity and allocation
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-CAPACITY (/ base s rows row head colw cy over within cost gap
+                       total)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq over 0)
+  (setq within 0)
+  (setq cost 0.0)
+  (setq total 0.0)
+  (foreach row *RMR-CAPACITY-SPECS*
+    (setq gap (RMR:CapacityGap row))
+    (setq total (+ total (atof (nth 3 row))))
+    (setq cost (+ cost (* (atof (nth 3 row)) (atof (nth 4 row)))))
+    (if (> gap 0.0)
+      (setq over (1+ over))
+      (setq within (1+ within))
+    )
+    (setq rows (append rows
+                   (list (list (RMR:Shorten (nth 0 row) 20)
+                               (RMR:Shorten (nth 1 row) 22)
+                               (nth 2 row) (nth 3 row)
+                               (RMR:Num (atof (nth 2 row)) 1)
+                               (RMR:Num gap 1)
+                               (if (> gap 0.0) "OVER" "SPARE")))))
+  )
+  (setq base (getpoint "\nTop-left corner of the capacity check: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "STAFF CAPACITY  |  RMR-CAPACITY" (* 3.4 s)
+                "RMR-HEAD" "RMR-PD-CAP" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "allocated hours a week against contracted hours: a positive gap is over-allocation"
+                (* 1.9 s) "RMR-NOTE" "RMR-PD-CAP" *RMR-BRAND-SLATE*)
+      (setq head (list "PERSON" "ROLE" "CONTRACT" "ALLOC" "H/WK" "GAP" "STATE"))
+      (setq colw (list (* 46.0 s) (* 46.0 s) (* 24.0 s) (* 20.0 s)
+                       (* 20.0 s) (* 18.0 s) (* 22.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat (RMR:Num total 1) " HOURS A WEEK  |  COST  "
+                        (RMR:Money cost))
+                (* 2.4 s) "RMR-NUMBER" "RMR-PD-CAP" *RMR-BRAND-INK*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 18.0 s)))
+                (strcat (itoa over) " OVER-ALLOCATED  |  " (itoa within)
+                        " WITH SPARE CAPACITY")
+                (* 2.2 s) "RMR-NUMBER" "RMR-PD-CAP"
+                (if (> over 0) *RMR-BRAND-TERRA* *RMR-BRAND-TEAL*))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 26.0 s)))
+                "part time contracts show the same way: the gap is weekly, not annual"
+                (* 1.9 s) "RMR-NOTE" "RMR-PD-CAP" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nCapacity: " (itoa over) " over-allocated of "
+                     (itoa (length *RMR-CAPACITY-SPECS*)) "."))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "CAPACITY" (itoa over) (RMR:Money cost) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 7. Client survey and net promoter score
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-CLIENTSURVEY (/ base s rows row head colw cy nps average promoters
+                    detractors score band)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq promoters 0)
+  (setq detractors 0)
+  (setq nps (RMR:NPSScore *RMR-SURVEY-SPECS*))
+  (setq average (RMR:SurveyAverage *RMR-SURVEY-SPECS*))
+  (foreach row *RMR-SURVEY-SPECS*
+    (setq score (atoi (nth 3 row)))
+    (setq band (cond ((>= score 9) "PROMOTER")
+                     ((<= score 6) "DETRACTOR")
+                     (T "PASSIVE")))
+    (if (= band "PROMOTER") (setq promoters (1+ promoters)))
+    (if (= band "DETRACTOR") (setq detractors (1+ detractors)))
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 32)
+                               (RMR:Shorten (nth 2 row) 20) (nth 3 row)
+                               band (RMR:Shorten (nth 4 row) 34))))))
+  (setq base (getpoint "\nTop-left corner of the client survey: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "CLIENT SURVEY  |  RMR-CLIENTSURVEY" (* 3.4 s)
+                "RMR-HEAD" "RMR-PD-SURV" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "a score of 9 or 10 promotes, 7 or 8 is passive, 6 or below detracts"
+                (* 1.9 s) "RMR-NOTE" "RMR-PD-SURV" *RMR-BRAND-SLATE*)
+      (setq head (list "REF" "CLIENT" "STAGE" "SCORE" "BAND" "COMMENT"))
+      (setq colw (list (* 18.0 s) (* 66.0 s) (* 42.0 s) (* 20.0 s)
+                       (* 28.0 s) (* 66.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat "NET PROMOTER SCORE  " (RMR:Num nps 0) "  |  AVERAGE  "
+                        (RMR:Num average 1) " / 10")
+                (* 2.7 s) "RMR-NUMBER" "RMR-PD-SURV"
+                (if (>= nps 50.0) *RMR-BRAND-TEAL* *RMR-BRAND-GOLD*))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 18.0 s)))
+                (strcat (itoa promoters) " PROMOTERS  |  " (itoa detractors)
+                        " DETRACTORS  |  the rest passive")
+                (* 2.0 s) "RMR-NOTE" "RMR-PD-SURV" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nSurvey: NPS " (RMR:Num nps 0) ", average "
+                     (RMR:Num average 1) "."))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "SURVEY" (RMR:Num nps 0) (itoa detractors) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 8. Policy review register
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-POLICY (/ base s rows row head colw cy next due overdue
+                     current band)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq overdue 0)
+  (foreach row *RMR-POLICY-SPECS*
+    (setq next (RMR:ReviewMonth (nth 3 row) (nth 4 row)))
+    (setq due (RMR:DueStatus (RMR:YearMonth next)))
+    (if (= due "OVERDUE") (setq overdue (1+ overdue)))
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 40)
+                               (RMR:Shorten (nth 2 row) 18)
+                               (RMR:MonthText (RMR:YearMonth (nth 3 row)))
+                               (nth 4 row) (RMR:MonthText (RMR:YearMonth next))
+                               due))))
+  )
+  (setq current (- (length *RMR-POLICY-SPECS*) overdue))
+  (setq band (if (> overdue 0) "REVIEW DUE" "ALL CURRENT"))
+  (setq base (getpoint "\nTop-left corner of the policy register: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "POLICY REVIEW REGISTER  |  RMR-POLICY" (* 3.4 s)
+                "RMR-HEAD" "RMR-PD-POL" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "next review is the review month plus the interval, compared with this month"
+                (* 1.9 s) "RMR-NOTE" "RMR-PD-POL" *RMR-BRAND-SLATE*)
+      (setq head (list "REF" "POLICY" "OWNER" "REVIEWED" "MONTHS" "NEXT" "STATE"))
+      (setq colw (list (* 18.0 s) (* 96.0 s) (* 30.0 s) (* 30.0 s)
+                       (* 22.0 s) (* 26.0 s) (* 26.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat (itoa current) " CURRENT  |  " (itoa overdue)
+                        " OVERDUE  |  " band)
+                (* 2.5 s) "RMR-NUMBER" "RMR-PD-POL"
+                (if (> overdue 0) *RMR-BRAND-TERRA* *RMR-BRAND-TEAL*))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 18.0 s)))
+                "an overdue policy is a finding, not a filing problem"
+                (* 1.9 s) "RMR-NOTE" "RMR-PD-POL" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nPolicy: " (itoa current) " current, " (itoa overdue)
+                     " overdue."))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "POLICY" (itoa current) (itoa overdue) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 9. Practice development report
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-PDREPORT (/ path lines row score nps)
+  (RMR:EnsureReady)
+  (princ "\nRooMNRooF practice development report.")
+  (setq path (getfiled "Save the practice development report"
+                       "RooMNRooF_Practice_Development.txt" "txt" 1))
+  (if path
+    (progn
+      (setq lines (list "RooMNRooF PRACTICE DEVELOPMENT AND QUALITY REPORT"
+                        (strcat "Project: " (RMR:ProjectValue "PROJECT" ""))
+                        (strcat "Client: " (RMR:ProjectValue "CLIENT" ""))
+                        (strcat "Date: " (RMR:TodayDate))
+                        ""
+                        "QUALITY AUDIT"))
+      (setq score (RMR:QAScore *RMR-QA-SPECS*))
+      (foreach row *RMR-QA-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 7)
+                                      (RMR:PadRight (nth 1 row) 40)
+                                      (RMR:PadRight (nth 2 row) 16)
+                                      (RMR:PadRight (nth 5 row) 9)
+                                      (RMR:Num (RMR:QAEarned row) 1) " of "
+                                      (RMR:Num (RMR:QAWeight row) 1))))))
+      (setq lines (append lines
+                      (list (strcat "  Weighted score: " (RMR:Num score 1)
+                                    " pc, " (RMR:AuditVerdict score))
+                            "" "CPD PLAN")))
+      (foreach row *RMR-CPD-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 7)
+                                      (RMR:PadRight (nth 1 row) 42)
+                                      (RMR:PadRight (nth 2 row) 12)
+                                      (RMR:PadRight (nth 3 row) 5)
+                                      (RMR:PadRight (nth 6 row) 3)
+                                      (RMR:MonthText (RMR:YearMonth (nth 4 row)))
+                                      "  " (nth 5 row))))))
+      (setq lines (append lines (list "" "FEE PROPOSAL")))
+      (foreach row *RMR-BID-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 4)
+                                      (RMR:PadRight (nth 1 row) 30)
+                                      (RMR:PadRight (nth 2 row) 18)
+                                      (RMR:PadRight (nth 3 row) 6)
+                                      (RMR:PadRight (nth 4 row) 6)
+                                      (RMR:Money (* (atof (nth 3 row))
+                                                    (atof (nth 4 row)))))))))
+      (setq lines (append lines
+                      (list (strcat "  Direct cost: "
+                                    (RMR:Money (RMR:BidCost *RMR-BID-SPECS*))
+                                    " for "
+                                    (RMR:Num (RMR:BidHours *RMR-BID-SPECS*) 0)
+                                    " hours")
+                            "" "PRACTICE KPIs")))
+      (foreach row *RMR-PRACTICE-KPI-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 8)
+                                      (RMR:PadRight (nth 1 row) 30)
+                                      "target " (RMR:PadRight (nth 2 row) 8)
+                                      "actual " (RMR:PadRight (nth 3 row) 8)
+                                      (RMR:PracticeRAG row))))))
+      (setq lines (append lines (list "" "LESSONS LEARNT")))
+      (foreach row *RMR-LESSON-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 7)
+                                      (RMR:PadRight (nth 1 row) 16)
+                                      (RMR:PadRight (nth 3 row) 56)
+                                      (nth 5 row))))))
+      (setq lines (append lines (list "" "CAPACITY")))
+      (foreach row *RMR-CAPACITY-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 18)
+                                      (RMR:PadRight (nth 1 row) 22)
+                                      (RMR:PadRight (nth 2 row) 6)
+                                      (RMR:PadRight (nth 3 row) 6)
+                                      (RMR:Num (RMR:CapacityGap row) 1))))))
+      (setq lines (append lines
+                      (list "" "CLIENT SURVEY"
+                            (strcat "  Net promoter score: "
+                                    (RMR:Num (RMR:NPSScore *RMR-SURVEY-SPECS*) 0)
+                                    ", average "
+                                    (RMR:Num (RMR:SurveyAverage *RMR-SURVEY-SPECS*)
+                                             1)))))
+      (foreach row *RMR-SURVEY-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 7)
+                                      (RMR:PadRight (nth 1 row) 30)
+                                      (RMR:PadRight (nth 3 row) 4)
+                                      (nth 4 row))))))
+      (setq lines (append lines (list "" "POLICIES")))
+      (foreach row *RMR-POLICY-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 7)
+                                      (RMR:PadRight (nth 1 row) 40)
+                                      "next "
+                                      (RMR:ReviewMonth (nth 3 row) (nth 4 row)))))))
+      (setq lines (append lines (list "" "WORK THIS SESSION")))
+      (setq nps (length *RMR-QA-LOG*))
+      (if *RMR-OPS-LOG*
+        (progn
+          (foreach row *RMR-OPS-LOG*
+            (setq lines (append lines
+                            (list (strcat "  " (RMR:PadRight (nth 0 row) 14)
+                                          (RMR:PadRight (nth 1 row) 16)
+                                          (RMR:PadRight (nth 2 row) 16)
+                                          (nth 3 row))))))
+        )
+        (setq lines (append lines (list "  Nothing recorded in this session.")))
+      )
+      (if (RMR:WriteLines path lines)
+        (princ (strcat "\nPractice development report written: " path))
         (princ "\nCould not write the report.")
       )
     )

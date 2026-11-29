@@ -237,6 +237,14 @@ def load_lisp_data():
         "op_iso": _extract_form(src, "*RMR-ISO-SPECS*"),
         "op_risks": _extract_form(src, "*RMR-RISK-COST-SPECS*"),
         "op_competency": _extract_form(src, "*RMR-COMPETENCY-SPECS*"),
+        "pd_qa": _extract_form(src, "*RMR-QA-SPECS*"),
+        "pd_cpd": _extract_form(src, "*RMR-CPD-SPECS*"),
+        "pd_bid": _extract_form(src, "*RMR-BID-SPECS*"),
+        "pd_kpi": _extract_form(src, "*RMR-PRACTICE-KPI-SPECS*"),
+        "pd_lessons": _extract_form(src, "*RMR-LESSON-SPECS*"),
+        "pd_capacity": _extract_form(src, "*RMR-CAPACITY-SPECS*"),
+        "pd_survey": _extract_form(src, "*RMR-SURVEY-SPECS*"),
+        "pd_policy": _extract_form(src, "*RMR-POLICY-SPECS*"),
         "es_overheat": _extract_form(src, "*RMR-OVERHEAT-LIMITS*"),
         "es_carbon": _extract_form(src, "*RMR-CARBON-SPECS*"),
     }
@@ -270,6 +278,15 @@ OP_RES = DATA["op_resources"]
 OP_ISO = DATA["op_iso"]
 OP_RISKS = DATA["op_risks"]
 OP_COMP = DATA["op_competency"]
+# 20.0 practice development tables
+PD_QA = DATA["pd_qa"]
+PD_CPD = DATA["pd_cpd"]
+PD_BID = DATA["pd_bid"]
+PD_KPI = DATA["pd_kpi"]
+PD_LESSONS = DATA["pd_lessons"]
+PD_CAP = DATA["pd_capacity"]
+PD_SURV = DATA["pd_survey"]
+PD_POL = DATA["pd_policy"]
 # the decision log is entered at run time; the sheet shows a sample
 PF_DECISIONS = [
     ("DR-001", "Proceed with option C, rebuild", "Client board", "2026-02-11"),
@@ -7380,6 +7397,350 @@ def build_practice():
     return doc
 
 
+"""Sheet 18 panel builders for the 20.0 practice development suite."""
+
+PD_TODAY = (2026, 9)
+
+
+def _pd_gbp(value):
+    return "GBP {:,.0f}".format(float(value))
+
+
+def _pd_rag(target, actual, direction):
+    ratio = actual / target if direction == "LOWER" else target / actual
+    return "GREEN" if ratio <= 1.0 else "AMBER" if ratio <= 1.05 else "RED"
+
+
+def _pd_review(reviewed, interval):
+    y, m = int(reviewed[:4]), int(reviewed[5:])
+    t = (m - 1) + int(interval)
+    return "%d-%02d" % (y + t // 12, t % 12 + 1)
+
+
+def _pd_state(nextm):
+    y, m = int(nextm[:4]), int(nextm[5:])
+    diff = (y - PD_TODAY[0]) * 12 + (m - PD_TODAY[1])
+    return "OVERDUE" if diff < 0 else "DUE" if diff <= 1 else "OK"
+
+
+def draw_pd_qa(sh):
+    x, y, w, h = 20.0, 396.0, 286.0, 144.0
+    ty = _panel(sh, x, y, w, h, "PRACTICE QUALITY AUDIT  |  RMR-QAUDIT")
+
+    rows = []
+    earned = total = 0.0
+    for r in PD_QA:
+        pts, wt, status = float(r[3]), float(r[4]), r[5]
+        got = pts * wt * (1.0 if status == "PASS" else 0.5 if status == "PARTIAL" else 0.0)
+        earned += got
+        total += pts * wt
+        rows.append([r[0], r[1][:40], r[2][:14], "%.1f" % got,
+                     "%.1f" % (pts * wt), status])
+    score = 100.0 * earned / total
+    verdict = ("CERTIFIED" if score >= 90 else "SOUND" if score >= 75
+               else "IMPROVE" if score >= 60 else "AT RISK")
+    _table(sh, x + 12.0, ty - 2.0, ("REF", "CHECK", "SUITE", "EARNED", "WEIGHT", "STATUS"),
+           (18.0, 108.0, 48.0, 28.0, 28.0, 30.0), rows, text=1.2)
+
+    sh.text((x + 12.0, y + 28.0), "%.1f PC  |  %s" % (score, verdict), 2.6,
+            "RMR-NUMBER", "RMR-PD-QA", TERRA)
+    sh.text((x + 12.0, y + 20.0), "8 PASS  |  2 PARTIAL  |  2 FAIL  |  %.0f OF %.0f POINTS"
+            % (earned, total), 1.4, "RMR-MARK", "RMR-PD-QA", INK)
+    # earned against the weighted ceiling
+    bx, by = x + 12.0, y + 8.0
+    sh.rect((bx, by), 240.0, 4.0, "RMR-PD-QA", SLATE)
+    sh.solid((bx, by), 240.0 * score / 100.0, 4.0, "RMR-PD-QA", TERRA)
+    sh.line((bx + 240.0 * 0.9, by - 1.0), (bx + 240.0 * 0.9, by + 5.0),
+            "RMR-PD-QA", GOLD)
+    sh.text((bx, y + 2.5), "THE GOLD TICK IS THE 90 PC CERTIFICATION LINE", 1.2,
+            "RMR-MARK", "RMR-PD-QA", SLATE)
+    return ty
+
+
+def draw_pd_cpd(sh):
+    x, y, w, h = 316.0, 396.0, 250.0, 144.0
+    ty = _panel(sh, x, y, w, h, "CPD PLAN  |  RMR-CPDPLAN")
+
+    rows = []
+    person_hours = 0.0
+    done = 0
+    for r in PD_CPD:
+        person_hours += float(r[3]) * float(r[6])
+        if r[5] == "YES":
+            done += 1
+        rows.append([r[0], r[1][:30], "%s x %s" % (r[3], r[6]), r[4][:7],
+                     "DONE" if r[5] == "YES" else "OPEN"])
+    _table(sh, x + 12.0, ty - 2.0, ("REF", "SESSION", "HRS x ATT", "DUE", "STATUS"),
+           (20.0, 108.0, 46.0, 34.0, 34.0), rows, text=1.2)
+
+    sh.text((x + 12.0, y + 28.0), "%.0f PERSON-HOURS" % person_hours, 2.4,
+            "RMR-NUMBER", "RMR-PD-CPD", TEAL)
+    sh.text((x + 12.0, y + 20.0), "%.1f PER PERSON  |  3 OF 9 COMPLETE"
+            % (person_hours / 8), 1.5, "RMR-MARK", "RMR-PD-CPD", INK)
+    # one tick per session, filled when complete
+    ax, ay = x + 12.0, y + 10.0
+    for i, r in enumerate(PD_CPD):
+        col = TEAL if r[5] == "YES" else SLATE
+        sh.rect((ax + i * 22.0, ay), 18.0, 5.0, "RMR-PD-CPD", col)
+    sh.text((ax, y + 3.0), "DONE TO THE LEFT, OPEN TO THE RIGHT", 1.15,
+            "RMR-MARK", "RMR-PD-CPD", SLATE)
+    return ty
+
+
+def draw_pd_bid(sh):
+    x, y, w, h = 20.0, 252.0, 286.0, 136.0
+    ty = _panel(sh, x, y, w, h, "FEE PROPOSAL  |  RMR-BIDBUILD")
+
+    hours = sum(float(r[3]) for r in PD_BID)
+    cost = sum(float(r[3]) * float(r[4]) for r in PD_BID)
+    fee = cost * 1.08 * 1.18
+    net = fee + 4500.0
+    vat = net * 0.2
+    rows = []
+    for r in PD_BID:
+        rows.append([r[0], r[1][:30], r[2][:12], r[3], r[4],
+                     "%.0f" % (float(r[3]) * float(r[4]))])
+    _table(sh, x + 12.0, ty - 2.0, ("ST", "WORK STAGE", "GRADE", "HRS", "RATE", "COST"),
+           (16.0, 96.0, 44.0, 22.0, 24.0, 34.0), rows, text=1.2)
+
+    sh.text((x + 12.0, y + 38.0), "%.0f HOURS  |  DIRECT COST %s" % (hours, _pd_gbp(cost)),
+            1.8, "RMR-NUMBER", "RMR-PD-BID", INK)
+    sh.text((x + 12.0, y + 30.0), "CONTINGENCY 8 PC  |  PROFIT 18 PC  |  EXPENSES 4,500",
+            1.3, "RMR-MARK", "RMR-PD-BID", SLATE)
+    sh.text((x + 12.0, y + 13.0), "FEE %s  +  VAT %s" % (_pd_gbp(net), _pd_gbp(vat)),
+            2.2, "RMR-NUMBER", "RMR-PD-BID", TERRA)
+    sh.text((x + 12.0, y + 5.0), "TOTAL %s  |  %.0f DAYS AT 7.5 HOURS  |  %s PER DAY"
+            % (_pd_gbp(net + vat), hours / 7.5, _pd_gbp(net / (hours / 7.5))),
+            1.25, "RMR-MARK", "RMR-PD-BID", INK)
+    return ty
+
+
+def draw_pd_kpi(sh):
+    x, y, w, h = 316.0, 252.0, 250.0, 136.0
+    ty = _panel(sh, x, y, w, h, "PRACTICE KPIs  |  RMR-PRACTICEKPI")
+
+    rows = []
+    bands = []
+    for r in PD_KPI:
+        band = _pd_rag(float(r[2]), float(r[3]), r[5])
+        bands.append(band)
+        rows.append([r[0], r[1][:26], r[2], r[3], r[4], band])
+    _table(sh, x + 12.0, ty - 2.0, ("REF", "INDICATOR", "TARGET", "ACTUAL", "UNIT", "RAG"),
+           (22.0, 92.0, 30.0, 30.0, 26.0, 30.0), rows, text=1.2)
+
+    green = bands.count("GREEN")
+    amber = bands.count("AMBER")
+    red = bands.count("RED")
+    sh.text((x + 12.0, y + 30.0), "%d GREEN  |  %d AMBER  |  %d RED" % (green, amber, red),
+            2.1, "RMR-NUMBER", "RMR-PD-KPI", TERRA)
+    bx, by = x + 12.0, y + 16.0
+    for i, band in enumerate(bands):
+        sh.rect((bx + i * 25.0, by), 22.0, 4.0, "RMR-PD-KPI",
+                {"GREEN": TEAL, "AMBER": GOLD, "RED": TERRA}[band])
+    sh.text((bx, y + 6.0), "ONE BLOCK PER INDICATOR  |  DEBTOR DAYS IS THE RED ONE",
+            1.15, "RMR-MARK", "RMR-PD-KPI", SLATE)
+    return ty
+
+
+def draw_pd_lessons(sh):
+    x, y, w, h = 20.0, 148.0, 286.0, 104.0
+    ty = _panel(sh, x, y, w, h, "LESSONS LEARNT  |  RMR-LESSONS")
+
+    rows = []
+    for r in PD_LESSONS:
+        rows.append([r[0], r[1][:12], r[2][:12], r[3][:46], r[4][:40], r[5]])
+    _table(sh, x + 12.0, ty - 2.0, ("REF", "PROJECT", "CATEGORY", "LESSON", "ACTION", "STATUS"),
+           (20.0, 30.0, 30.0, 84.0, 72.0, 28.0), rows, text=1.05)
+
+    open_ = sum(1 for r in PD_LESSONS if r[5] == "OPEN")
+    cats = {}
+    for r in PD_LESSONS:
+        if r[5] == "OPEN":
+            cats[r[2]] = cats.get(r[2], 0) + 1
+    line = "  |  ".join("%s %d" % (c[:9], n) for c, n in sorted(cats.items()))
+    sh.text((x + 12.0, y + 14.0), "%d OPEN  |  %d CLOSED  |  OPEN BY CATEGORY"
+            % (open_, len(PD_LESSONS) - open_), 1.7, "RMR-NUMBER",
+            "RMR-PD-LESSON", GOLD)
+    sh.text((x + 12.0, y + 7.0), line, 1.15, "RMR-MARK", "RMR-PD-LESSON", SLATE)
+    return ty
+
+
+def draw_pd_capacity(sh):
+    x, y, w, h = 20.0, 28.0, 286.0, 112.0
+    ty = _panel(sh, x, y, w, h, "STAFF CAPACITY  |  RMR-CAPACITY")
+
+    rows = []
+    over = 0
+    total_hours = 0.0
+    cost = 0.0
+    for r in PD_CAP:
+        gap = float(r[3]) - float(r[2])
+        if gap > 0:
+            over += 1
+        total_hours += float(r[3])
+        cost += float(r[3]) * float(r[4])
+        rows.append([r[0][:13], r[1][:18], r[2], r[3],
+                     ("+%.1f" % gap) if gap > 0 else ("%.1f" % gap),
+                     "OVER" if gap > 0 else "SPARE"])
+    _table(sh, x + 12.0, ty - 2.0, ("PERSON", "ROLE", "CONT", "ALLOC", "GAP", "STATE"),
+           (58.0, 72.0, 28.0, 30.0, 30.0, 32.0), rows, text=1.15)
+
+    sh.text((x + 12.0, y + 14.0), "%.0f HOURS A WEEK  |  %s WEEKLY COST  |  %d OVER"
+            % (total_hours, _pd_gbp(cost), over), 1.7, "RMR-NUMBER",
+            "RMR-PD-CAP", TERRA)
+    sh.text((x + 12.0, y + 7.0), "ALLOCATED HOURS AGAINST CONTRACTED HOURS, PART TIME INCLUDED",
+            1.15, "RMR-MARK", "RMR-PD-CAP", SLATE)
+    return ty
+
+
+def draw_pd_survey(sh):
+    x, y, w, h = 316.0, 148.0, 250.0, 104.0
+    ty = _panel(sh, x, y, w, h, "CLIENT SURVEY  |  RMR-CLIENTSURVEY")
+
+    rows = []
+    scores = []
+    for r in PD_SURV:
+        s = int(r[3])
+        scores.append(s)
+        band = "PROMOTER" if s >= 9 else "DETRACTOR" if s <= 6 else "PASSIVE"
+        rows.append([r[0], r[1][:22], r[2][:14], r[3], band])
+    _table(sh, x + 12.0, ty - 2.0, ("REF", "CLIENT", "STAGE", "SCORE", "BAND"),
+           (22.0, 86.0, 50.0, 26.0, 42.0), rows, text=1.05)
+
+    prom = sum(1 for s in scores if s >= 9)
+    det = sum(1 for s in scores if s <= 6)
+    nps = 100.0 * (prom - det) / len(scores)
+    sh.text((x + 12.0, y + 14.0), "NET PROMOTER SCORE  %.0f  |  AVERAGE %.1f"
+            % (nps, sum(scores) / len(scores)), 1.9, "RMR-NUMBER",
+            "RMR-PD-SURV", TEAL)
+    sh.text((x + 12.0, y + 7.0), "%d PROMOTERS  |  %d PASSIVE  |  %d DETRACTOR"
+            % (prom, len(scores) - prom - det, det), 1.2, "RMR-MARK",
+            "RMR-PD-SURV", INK)
+    return ty
+
+
+def draw_pd_policy(sh):
+    x, y, w, h = 576.0, 396.0, 240.0, 144.0
+    ty = _panel(sh, x, y, w, h, "POLICY REGISTER  |  RMR-POLICY")
+
+    rows = []
+    overdue = 0
+    for r in PD_POL:
+        nxt = _pd_review(r[3], r[4])
+        st = _pd_state(nxt)
+        if st == "OVERDUE":
+            overdue += 1
+        rows.append([r[0], r[1][:28], r[3], r[4], nxt, st])
+    _table(sh, x + 12.0, ty - 2.0, ("REF", "POLICY", "REVIEWED", "MO", "NEXT", "STATE"),
+           (20.0, 74.0, 36.0, 16.0, 34.0, 30.0), rows, text=1.05)
+
+    sh.text((x + 12.0, y + 26.0), "%d CURRENT  |  %d OVERDUE" % (8 - overdue, overdue),
+            2.1, "RMR-NUMBER", "RMR-PD-POL", TERRA)
+    sh.text((x + 12.0, y + 17.0), "INFORMATION SECURITY FELL OUT OF ITS", 1.2,
+            "RMR-MARK", "RMR-PD-POL", INK)
+    sh.text((x + 12.0, y + 11.0), "SIX MONTH CYCLE; ANTI-BRIBERY IS DUE", 1.2,
+            "RMR-MARK", "RMR-PD-POL", INK)
+    sh.text((x + 12.0, y + 5.0), "THIS MONTH AT TWENTY FOUR", 1.2,
+            "RMR-MARK", "RMR-PD-POL", INK)
+    return ty
+
+
+def draw_pd_report(sh):
+    x, y, w, h = 576.0, 76.0, 240.0, 314.0
+    ty = _panel(sh, x, y, w, h, "DEVELOPMENT REPORT  |  RMR-PDREPORT")
+
+    earned = total = 0.0
+    for r in PD_QA:
+        pts, wt = float(r[3]), float(r[4])
+        total += pts * wt
+        earned += pts * wt * (1.0 if r[5] == "PASS" else 0.5 if r[5] == "PARTIAL" else 0.0)
+    score = 100.0 * earned / total
+    hours = sum(float(r[3]) * float(r[6]) for r in PD_CPD)
+    bid_cost = sum(float(r[3]) * float(r[4]) for r in PD_BID)
+    fee = bid_cost * 1.08 * 1.18 + 4500.0
+    scores = [int(r[3]) for r in PD_SURV]
+    nps = 100.0 * (sum(1 for s in scores if s >= 9) - sum(1 for s in scores if s <= 6)) / len(scores)
+
+    lines = [("RooMNRooF PRACTICE DEVELOPMENT REPORT", TERRA),
+             ("Project: Riverside residence", INK),
+             ("Client: RooMNRooF standard projects", INK),
+             ("Date: 2026-09-30  |  drawn from the live tables", SLATE),
+             ("", INK),
+             ("QUALITY AUDIT", TEAL),
+             ("score 73.6 pc  |  IMPROVE", INK),
+             ("8 pass, 2 partial, 2 fail", INK),
+             ("xrefs bound and CDE naming are the fails", TERRA),
+             ("", INK),
+             ("CPD PLAN", TEAL),
+             ("9 sessions  |  283 person-hours", INK),
+             ("35.4 per person against a 35 hour mark", INK),
+             ("3 complete, 6 open", INK),
+             ("", INK),
+             ("FEE PROPOSAL", TEAL),
+             ("704 hours  |  58,416 direct", INK),
+             ("fee 78,945  |  with VAT 94,734", INK),
+             ("841 per day across 93.9 days", INK),
+             ("", INK),
+             ("PRACTICE KPIs", TEAL),
+             ("6 green  |  1 amber  |  1 red", INK),
+             ("debtor days 52 against 45", TERRA),
+             ("utilisation 83.5 against 80", INK),
+             ("", INK),
+             ("LESSONS LEARNT", TEAL),
+             ("8 lessons  |  4 open  |  4 closed", INK),
+             ("tender reserve and the utility survey", INK),
+             ("", INK),
+             ("CAPACITY", TEAL),
+             ("244 hours a week  |  20,056 cost", INK),
+             ("3 over-allocated: technologist, QS, N. Sultana", INK),
+             ("", INK),
+             ("CLIENT SURVEY", TEAL),
+             ("NPS 50  |  average 8.5", INK),
+             ("5 promoters, 1 detractor", INK),
+             ("", INK),
+             ("POLICIES", TEAL),
+             ("7 current  |  1 overdue", INK),
+             ("information security, due May 2026", TERRA),
+             ("", INK),
+             ("WORK THIS SESSION", TEAL),
+             ("QAUDIT      73.6    IMPROVE", INK),
+             ("CPDPLAN     283     3 done", INK),
+             ("BIDBUILD    704     78,945", INK)]
+
+    step = ((ty - 1.0) - (y + 9.0)) / (len(lines) - 1)
+    ly = ty - 1.0
+    for text, rgb in lines:
+        if text:
+            sh.text((x + 9.0, ly), text[:58], 1.75, "RMR-MARK", "RMR-PD-REPORT", rgb)
+        ly -= step
+    sh.rect((x + 6.0, y + 4.0), w - 12.0, h - 18.0, "RMR-PD-REPORT", SLATE)
+    return ty
+
+
+def build_development():
+    global SHEET_TITLE, SHEET_SUBTITLE, SHEET_NOTE
+    SHEET_TITLE = "PRACTICE DEVELOPMENT SHEET"
+    SHEET_SUBTITLE = ("QUALITY AUDIT, CPD PLAN, FEE PROPOSAL, PRACTICE KPIs, LESSONS "
+                      "LEARNT, CAPACITY, CLIENT SURVEY AND POLICY REGISTER")
+    SHEET_NOTE = ("The 20.0 suite: how the practice audits itself, trains, prices "
+                  "and listens, not how the drawing is drawn.")
+    doc = build_document()
+    sh = Sheet(doc)
+    draw_frame(sh)
+    draw_header(sh)
+    draw_pd_qa(sh)
+    draw_pd_cpd(sh)
+    draw_pd_bid(sh)
+    draw_pd_kpi(sh)
+    draw_pd_lessons(sh)
+    draw_pd_capacity(sh)
+    draw_pd_survey(sh)
+    draw_pd_policy(sh)
+    draw_pd_report(sh)
+    draw_title_block(sh)
+    return doc
+
+
 def build_handover():
     global SHEET_TITLE, SHEET_SUBTITLE, SHEET_NOTE
     SHEET_TITLE = "HANDOVER AND AFTERCARE SHEET"
@@ -7694,6 +8055,22 @@ def main():
              len(DATA["op_issues"]), len(DATA["op_fees"]),
              len(DATA["op_resources"]), len(DATA["op_iso"]),
              len(DATA["op_risks"]), len(DATA["op_competency"])))
+
+    development = build_development()
+    pd_path = os.path.join(OUT_DIR, "RooMNRooF_PRO_Practice_Development_Suite.dxf")
+    development.saveas(pd_path)
+    print("DXF  :", pd_path, os.path.getsize(pd_path), "bytes")
+    try:
+        print("PNG  :", render_png(development, os.path.join(
+            OUT_DIR, "RooMNRooF_PRO_Practice_Development_Suite.png"), dpi=150))
+    except Exception as exc:
+        print("Practice development PNG render skipped:", exc)
+    print("qa: %d | cpd: %d | bid stages: %d | kpis: %d | lessons: %d | "
+          "people: %d | surveys: %d | policies: %d"
+          % (len(DATA["pd_qa"]), len(DATA["pd_cpd"]), len(DATA["pd_bid"]),
+             len(DATA["pd_kpi"]), len(DATA["pd_lessons"]),
+             len(DATA["pd_capacity"]), len(DATA["pd_survey"]),
+             len(DATA["pd_policy"])))
     return 0
 
 

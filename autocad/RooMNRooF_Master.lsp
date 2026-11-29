@@ -61,6 +61,13 @@
 ;;;   grading, lifecycle replacement forecasts, space standard and occupancy
 ;;;   checks, room data sheets, a statutory compliance register, inspection
 ;;;   stamps and a session report, plus a FACILITY layer group (RMR-FM-).
+;;;   Version 14.0 adds the energy and sustainability suite: a Part L fabric
+;;;   check against target and limiting U values, a fabric U value schedule,
+;;;   a thermal bridge summary, an energy demand and operational rating, an
+;;;   operational carbon footprint, photovoltaic and low carbon option
+;;;   appraisals with payback, a water consumption check against benchmarks,
+;;;   a BRE daylight factor, an overheating check, an embodied carbon estimate
+;;;   and a sustainability report, plus an RMR-ES- layer group.
 ;;;
 ;;; Main command
 ;;;   RMR-MASTER       Build / refresh the standard in the current drawing
@@ -244,6 +251,20 @@
 ;;;   RMR-INSPECT     Inspection stamp with the next month
 ;;;   RMR-FMREPORT    Facility management report for the session
 ;;;
+;;; Energy and sustainability commands
+;;;   RMR-FABRIC      Part L fabric check for one element
+;;;   RMR-UVALUES     U value schedule for every build-up type
+;;;   RMR-THERMBRIDGE Thermal bridge heat loss summary
+;;;   RMR-ENERGYDEMAND Energy demand and operational rating band
+;;;   RMR-CARBON      Operational carbon footprint by carrier
+;;;   RMR-PV          Photovoltaic yield, saving and payback
+;;;   RMR-WATER       Water consumption against the benchmark
+;;;   RMR-DAYLIGHT    BRE average daylight factor
+;;;   RMR-OVERHEAT    Overheating check against the threshold
+;;;   RMR-LZC         Low carbon technology appraisal
+;;;   RMR-EMBODIED    Embodied carbon per square metre
+;;;   RMR-ESREPORT    Sustainability report for the session
+;;;
 ;;; IMPORTANT
 ;;;   1. This is an AutoLISP source file. APPLOAD it in AutoCAD.
 ;;;   2. Run RMR-MASTER in a blank drawing before drawing production work.
@@ -352,7 +373,14 @@
    ("RMR-FM-ROOM"   "FACILITY"   ( 57 137 130) "Continuous" 18 "Room data, occupancy and space standards")
    ("RMR-FM-ROUTE"  "FACILITY"   (150 132 190) "DASHED"      13 "Access routes, wayfinding and egress")
 
-   ;; 8. Presentation / plotting
+   ;; 8. Energy and sustainability
+   ("RMR-ES-FABRIC" "SUSTAINABILITY" ( 57 137 130) "Continuous" 25 "Fabric U values and build-up targets")
+   ("RMR-ES-ENERGY" "SUSTAINABILITY" (232 196 110) "Continuous" 18 "Energy demand, renewables and metering")
+   ("RMR-ES-CARBON" "SUSTAINABILITY" ( 86 104 116) "DASHED"      18 "Operational and embodied carbon")
+   ("RMR-ES-WATER"  "SUSTAINABILITY" ( 47 116 181) "Continuous" 18 "Water consumption and harvesting")
+   ("RMR-ES-DAYLIGHT" "SUSTAINABILITY" (214 163  76) "Continuous" 13 "Daylight, glare and overheating")
+
+   ;; 9. Presentation / plotting
    ("RMR-PRES-TITLE" "PRESENTATION" (198  93  72) "Continuous" 25 "Title block and brand")
    ("RMR-PRES-KEY"   "PRESENTATION" (214 163  76) "Continuous" 18 "Keynotes and numbered tags")
    ("RMR-PRES-NORTH" "PRESENTATION" ( 57 137 130) "Continuous" 18 "North arrows and orientation")
@@ -410,7 +438,7 @@
 ;;; -----------------------------------------------------------------------------
 
 ;;; Suite version, printed by RMR-PALETTE and at load time.
-(setq *RMR-VERSION* "13.0 FACILITY MANAGEMENT SUITE")
+(setq *RMR-VERSION* "14.0 ENERGY AND SUSTAINABILITY SUITE")
 
 ;;; Annotation scale factor applied to every PRO symbol command.
 ;;; RMR-SCALE updates it. 1.0 means the drawing is annotated at 1:100 size.
@@ -591,6 +619,7 @@
     ((= (strcase group) "ANNOTATION") "RMR-A-")
     ((= (strcase group) "PRESENTATION") "RMR-PRES-")
     ((= (strcase group) "FACILITY") "RMR-FM-")
+    ((= (strcase group) "SUSTAINABILITY") "RMR-ES-")
     ((= (strcase group) "CONTROL") "RMR-00-")
     (T "RMR-")
   )
@@ -1224,6 +1253,8 @@
     ((= (strcase keyword) "MEP") "SERVICES")
     ((= (strcase keyword) "FACILITY") "FACILITY")
     ((= (strcase keyword) "FM") "FACILITY")
+    ((= (strcase keyword) "SUSTAINABILITY") "SUSTAINABILITY")
+    ((= (strcase keyword) "ES") "SUSTAINABILITY")
     ((= (strcase keyword) "ANNOTATION") "ANNOTATION")
     ((= (strcase keyword) "PRESENTATION") "PRESENTATION")
     ((= (strcase keyword) "CONTROL") "CONTROL")
@@ -1232,7 +1263,7 @@
 )
 
 (defun RMR:GroupKeywords ()
-  "Main Furniture Structural Plumbing MEP Facility Annotation Presentation Control"
+  "Main Furniture Structural Plumbing MEP Facility Sustainability Annotation Presentation Control"
 )
 
 (defun RMR:DocSafe (/ acad doc)
@@ -1653,6 +1684,9 @@
   (princ "\nFacility: RMR-ASSET, RMR-MAINT, RMR-PPM, RMR-WORKORDER, RMR-CONDITION")
   (princ "\nFacility: RMR-LIFECYCLE, RMR-SPACESTD, RMR-ROOMDATA, RMR-OCCUPANCY")
   (princ "\nFacility: RMR-COMPLIANCE, RMR-INSPECT, RMR-FMREPORT, RMR-ASSETREG")
+  (princ "\nEnergy: RMR-FABRIC, RMR-UVALUES, RMR-THERMBRIDGE, RMR-ENERGYDEMAND")
+  (princ "\nEnergy: RMR-CARBON, RMR-PV, RMR-LZC, RMR-EMBODIED")
+  (princ "\nEnergy: RMR-WATER, RMR-DAYLIGHT, RMR-OVERHEAT, RMR-ESREPORT")
   (princ)
 )
 
@@ -1674,7 +1708,7 @@
   (if (not (tblsearch "LAYER" "RMR-M-WALL"))
     (C:RMR-MASTER)
   )
-  (initget "Main Furniture Structural Plumbing Facility Annotation Presentation Control")
+  (initget "Main Furniture Structural Plumbing Facility Sustainability Annotation Presentation Control")
   (setq group (getkword "\nDiscipline [Main/Furniture/Structural/Plumbing/Annotation/Presentation/Control] <Main>: "))
   (if (not group) (setq group "Main"))
   (setq group
@@ -1684,6 +1718,7 @@
       ((= (strcase group) "STRUCTURAL") "STRUCTURAL")
       ((= (strcase group) "PLUMBING") "PLUMBING")
       ((= (strcase group) "FACILITY") "FACILITY")
+      ((= (strcase group) "SUSTAINABILITY") "SUSTAINABILITY")
       ((= (strcase group) "ANNOTATION") "ANNOTATION")
       ((= (strcase group) "PRESENTATION") "PRESENTATION")
       (T "CONTROL")
@@ -1728,7 +1763,7 @@
       (RMR:Text (RMR:PT+ base 0.0 4.0) "CONSULTANT 2D COLOUR STANDARD" 2.5 "RMR-HEAD" "RMR-A-TEXT" *RMR-BRAND-INK*)
       (RMR:Line (RMR:PT+ base 0.0 1.5) (RMR:PT+ base 260.0 1.5) "RMR-A-FRAME" *RMR-BRAND-TEAL*)
       (setq y (- y 6.0))
-      (foreach group '("CONTROL" "MAIN THEME" "FURNITURE" "STRUCTURAL" "PLUMBING" "FACILITY" "ANNOTATION" "PRESENTATION")
+      (foreach group '("CONTROL" "MAIN THEME" "FURNITURE" "STRUCTURAL" "PLUMBING" "FACILITY" "SUSTAINABILITY" "ANNOTATION" "PRESENTATION")
         (setq first T)
         (foreach spec *RMR-LAYER-SPECS*
           (if (= (strcase (nth 1 spec)) group)
@@ -3236,6 +3271,20 @@
   (princ "\n  RMR-INSPECT        Inspection stamp with re-inspection month")
   (princ "\n  RMR-FMREPORT       Facility management report for the session")
   (princ "\n")
+  (princ "\n Energy and sustainability suite")
+  (princ "\n  RMR-FABRIC         Part L fabric check against target and limit")
+  (princ "\n  RMR-UVALUES        U value schedule for every build-up")
+  (princ "\n  RMR-THERMBRIDGE    Thermal bridge heat loss in W/K")
+  (princ "\n  RMR-ENERGYDEMAND   Demand, cost, carbon and rating band")
+  (princ "\n  RMR-CARBON         Operational carbon by carrier")
+  (princ "\n  RMR-PV             Photovoltaic yield, saving and payback")
+  (princ "\n  RMR-WATER          Water use per person against the benchmark")
+  (princ "\n  RMR-DAYLIGHT       BRE average daylight factor")
+  (princ "\n  RMR-OVERHEAT       Peak temperature and hours above 26 C")
+  (princ "\n  RMR-LZC            Low carbon option appraisal")
+  (princ "\n  RMR-EMBODIED       Embodied carbon per square metre")
+  (princ "\n  RMR-ESREPORT       Sustainability report for the session")
+  (princ "\n")
   (princ "\n Editable tables near the top of this file")
   (princ "\n  *RMR-LAYER-SPECS*    layer palette and group structure")
   (princ "\n  *RMR-TEXT-STYLES*    fonts, width factors and obliques")
@@ -3282,6 +3331,14 @@
   (princ "\n  *RMR-CONDITION-GRADES* grades 1 to 5 and their action")
   (princ "\n  *RMR-COMPLIANCE-ITEMS* statutory items and intervals")
   (princ "\n  *RMR-SPACE-STANDARDS* space standards per use")
+  (princ "\n  *RMR-FABRIC-TARGETS*  target and limiting U values per element")
+  (princ "\n  *RMR-THERMAL-BRIDGES* psi values per junction type")
+  (princ "\n  *RMR-ENERGY-CARRIERS* fuel prices and carbon factors")
+  (princ "\n  *RMR-LZC-SPECS*       low carbon technology costs and yields")
+  (princ "\n  *RMR-WATER-BENCHMARKS* litres per person per day by use")
+  (princ "\n  *RMR-DAYLIGHT-TARGETS* daylight factor targets by use")
+  (princ "\n  *RMR-OVERHEAT-LIMITS* overheating thresholds by use")
+  (princ "\n  *RMR-CARBON-SPECS*    embodied carbon factors per material")
   (princ "\n")
   (princ "\n Add a personal palette by appending a layer spec:")
   (princ "\n  (\"RMR-X-ITEM\" \"MY GROUP\" (R G B) \"Continuous\" 18 \"Description\")")
@@ -9175,6 +9232,9 @@
        "RMR-DIMCHAIN RMR-MATKEY RMR-DETSCALE")
       ("DETAIL SHEETS" "RMR-DETSHEET RMR-SPECLINK RMR-DETINDEX RMR-UVALUE"
        "RMR-FIRESTOP RMR-ACOUSTIC RMR-CHECKDETAIL")
+      ("SUSTAINABILITY" "RMR-FABRIC RMR-UVALUES RMR-THERMBRIDGE RMR-ENERGYDEMAND"
+       "RMR-CARBON RMR-PV RMR-WATER RMR-DAYLIGHT RMR-OVERHEAT RMR-LZC"
+       "RMR-EMBODIED RMR-ESREPORT")
       ("FACILITY" "RMR-ASSET RMR-ASSETREG RMR-ASSETLABEL RMR-MAINT"
        "RMR-PPM RMR-WORKORDER RMR-CONDITION RMR-LIFECYCLE"
        "RMR-SPACESTD RMR-ROOMDATA RMR-OCCUPANCY RMR-COMPLIANCE"
@@ -9226,7 +9286,7 @@
     (progn
       (princ (strcat "\nWritten: " path))
       (princ (strcat "\n" (itoa count)
-                     " commands across 19 pull-down sections."))
+                     " commands across 20 pull-down sections."))
       (princ "\nLoad it with MENULOAD, or CUILOAD for newer builds.")
     )
     (princ "\nCould not write the menu file.")
@@ -10543,6 +10603,13 @@
 
 
 ;;; =====================================================================
+;;; PRO 14.0 ENERGY AND SUSTAINABILITY SUITE
+;;; Part L fabric targets, U values, thermal bridges, energy demand and
+;;; operational carbon, renewable and low carbon appraisals, water,
+;;; daylight, overheating, embodied carbon and a session report.
+;;; =====================================================================
+
+;;; =====================================================================
 ;;; PRO 13.0 FACILITY MANAGEMENT SUITE
 ;;; Asset tags and registers, printable labels, maintenance cards, a PPM
 ;;; planner, work orders with SLA, condition grading, lifecycle forecasts,
@@ -10725,7 +10792,7 @@
                            0.0))
         (setq bar (RMR:DetailFrame origin fw fh (nth 0 spec) (nth 1 spec)
                                    (nth 2 spec) s))
-        ;; a placeholder cross so an empty frame still reads as a frame
+        ;; a setting-out cross so an empty frame still reads as a frame
         (RMR:Line (list (car origin) (+ (cadr origin) bar) 0.0)
                   (list (+ (car origin) fw) (+ (cadr origin) bar fh) 0.0)
                   "RMR-A-DETAIL" *RMR-BRAND-SAND*)
@@ -12471,6 +12538,858 @@
                           "End of report")))
       (if (RMR:WriteLines path lines)
         (princ (strcat "\nFacility management report written: " path))
+        (princ "\nCould not write the report.")
+      )
+    )
+  )
+  (princ)
+)
+
+;;; -----------------------------------------------------------------------------
+;;; 14.0 ENERGY AND SUSTAINABILITY SUITE - editable tables
+;;; -----------------------------------------------------------------------------
+;;; Fabric targets: (Element Target_U Max_U Note)
+;;; Target is the notional building value, Max is the limiting value in Part L.
+(setq *RMR-FABRIC-TARGETS*
+ '(
+   ("WALL"      0.18  0.26 "Exposed wall, whole element")
+   ("ROOF"      0.15  0.20 "Roof or ceiling to outside")
+   ("FLOOR"     0.15  0.22 "Ground or exposed floor")
+   ("WINDOW"    1.20  1.60 "Window, rooflight and glazed door")
+   ("DOOR"      1.00  1.20 "Pedestrian door, whole door")
+   ("PARTY"     0.00  0.20 "Party wall, heat loss to a neighbour")
+ )
+)
+
+;;; Thermal bridges: (Type Psi_WmK Note)
+(setq *RMR-THERMAL-BRIDGES*
+ '(
+   ("JUNCTION"   0.05 "Generic junction, certified detail")
+   ("WINDOW"     0.04 "Window or door jamb and head")
+   ("BALCONY"    0.08 "Balcony or canopy penetration")
+   ("PARTY"      0.06 "Party wall junction at the facade")
+   ("ROOF"       0.06 "Roof to wall junction")
+   ("FOUNDATION" 0.10 "Ground floor to wall junction")
+ )
+)
+
+;;; Energy carriers: (Key Fuel Unit PricePerKWh kgCO2PerKWh Note)
+(setq *RMR-ENERGY-CARRIERS*
+ '(
+   ("GAS"     "NATURAL GAS" "kWh" 0.062 0.183 "Mains gas, boiler or CHP")
+   ("ELEC"    "ELECTRICITY" "kWh" 0.245 0.193 "Grid electricity, current factor")
+   ("OIL"     "HEATING OIL" "kWh" 0.081 0.249 "Kerosene 28 second")
+   ("LPG"     "LPG"         "kWh" 0.095 0.214 "Bulk LPG")
+   ("BIOMASS" "BIOMASS"     "kWh" 0.055 0.015 "Wood pellet, certified")
+   ("DH"      "DISTRICT HT" "kWh" 0.090 0.170 "District heat network")
+ )
+)
+
+;;; Low carbon technologies: (Key Name UnitCost kWhPerM2PerYear CO2Saved Note)
+(setq *RMR-LZC-SPECS*
+ '(
+   ("PV"       "PHOTOVOLTAIC"      850  190  0.037 "Roof mounted, 400 W panels")
+   ("SOLARTH"  "SOLAR THERMAL"     950   45  0.008 "Flat plate, hot water preheat")
+   ("ASHP"     "AIR SOURCE HEAT PUMP" 1100 60  0.062 "Per kW of installed capacity")
+   ("GSHP"     "GROUND SOURCE HEAT PUMP" 1800 70 0.070 "Borehole, per kW capacity")
+   ("MVHR"     "HEAT RECOVERY VENT" 1400  30  0.021 "Per dwelling or per 100 m2")
+   ("LED"      "LED RETROFIT"        120  25  0.005 "Per fitting replaced")
+ )
+)
+
+;;; Water: (Fixture LitresPerUse FlowRate Note)
+(setq *RMR-WATER-FIXTURES*
+ '(
+   ("WC"      "WC"              "4.0"  "4.0" "4/2.6 litre dual flush, 4 l effective")
+   ("BASIN"   "WASH BASIN"      "2.0"  "4.0" "4 litre per minute tap, 2 l per use")
+   ("SHOWER"  "SHOWER"         "32.0" "8.0" "8 litre per minute head, 4 min")
+   ("KITCHEN" "KITCHEN TAP"     "6.0"  "6.0" "6 litre per minute tap, 1 min")
+   ("URINAL"  "URINAL"          "1.0"  "0.0" "1 litre per bowl flush")
+   ("BATH"    "BATH"           "80.0" "0.0" "80 litre bath, no flow rate")
+ )
+)
+
+;;; Water benchmark: litres per person per day, by building use.
+(setq *RMR-WATER-BENCHMARKS*
+ '(
+   ("DWELLING"    "DWELLING"    125.0 "Part G 2015 optional, 125 l/person/day")
+   ("OFFICE"      "OFFICE"       45.0 "Good practice office")
+   ("SCHOOL"      "SCHOOL"       25.0 "Pupil and staff")
+   ("RETAIL"      "RETAIL"       18.0 "Staff and public")
+   ("HOTEL"       "HOTEL"       220.0 "Per guest per night")
+   ("LEISURE"     "LEISURE"     120.0 "Pool and changing")
+ )
+)
+
+;;; Daylight: (Room Use MinFactor TargetFactor Note)
+(setq *RMR-DAYLIGHT-TARGETS*
+ '(
+   ("OFFICE"      "OFFICE"        1.5  2.0 "Average daylight factor")
+   ("CLASSROOM"   "CLASSROOM"     2.0  3.0 "Teaching space, DF")
+   ("DWELLING"    "DWELLING"      1.0  1.5 "Habitable room")
+   ("RETAIL"      "RETAIL"        0.5  1.0 "Sales floor")
+   ("INDUSTRIAL"  "INDUSTRIAL"    2.0  3.0 "Task lighting supplement")
+   ("CORRIDOR"    "CIRCULATION"   0.3  0.5 "Escape and circulation")
+ )
+)
+
+;;; Overheating: (Use Threshold_K Note) - CIBSE TM52 / TM59 style.
+(setq *RMR-OVERHEAT-LIMITS*
+ '(
+   ("DWELLING"  "26.0" "TM59, 26 C bedroom threshold")
+   ("OFFICE"    "25.0" "TM52, 25 C operative temperature")
+   ("SCHOOL"    "25.0" "Classroom, 25 C")
+   ("RETAIL"    "27.0" "Sales floor, 27 C")
+ )
+)
+
+;;; Embodied carbon: (Material kgCO2PerKg Density_kgm3 Note)
+(setq *RMR-CARBON-SPECS*
+ '(
+   ("CONCRETE"    "0.120" "2400" "C32/40 with 30 per cent GGBS")
+   ("STEEL"       "1.550" "7850" "Section steel, recycled content 60")
+   ("TIMBER"      "0.230" " 500" "CLT or glulam, sequesters carbon")
+   ("BRICKWORK"   "0.240" "1900" "Facing brick, per kg")
+   ("BLOCKWORK"   "0.090" "1400" "Dense block, cement based")
+   ("INSULATION"  "1.860" "  35" "PIR board, high GWP blowing agent")
+   ("MINERAL WOOL" "1.200" "  45" "Mineral wool quilt")
+   ("PLASTERBOARD" "0.390" " 800" "Gypsum board")
+   ("GLASS"       "1.400" "2500" "Double glazed unit")
+   ("ALUMINIUM"   "8.240" "2700" "Extruded frame, 40 per cent recycled")
+ )
+)
+
+;;; Session register for the sustainability report.
+(setq *RMR-ENERGY-LOG* nil)
+
+;;; -----------------------------------------------------------------------------
+;;; 14.0 ENERGY AND SUSTAINABILITY SUITE - helpers
+;;; -----------------------------------------------------------------------------
+(defun RMR:TargetSpec (element / spec found)
+  (foreach spec *RMR-FABRIC-TARGETS*
+    (if (= (strcase (nth 0 spec)) (strcase element)) (setq found spec))
+  )
+  found
+)
+
+(defun RMR:PsiSpec (type / spec found)
+  (foreach spec *RMR-THERMAL-BRIDGES*
+    (if (= (strcase (nth 0 spec)) (strcase type)) (setq found spec))
+  )
+  found
+)
+
+(defun RMR:CarrierSpec (key / spec found)
+  (foreach spec *RMR-ENERGY-CARRIERS*
+    (if (= (strcase (nth 0 spec)) (strcase key)) (setq found spec))
+  )
+  found
+)
+
+(defun RMR:CarrierPrice (key)
+  (setq key (RMR:CarrierSpec key))
+  (if key (nth 3 key) 0.0)
+)
+
+(defun RMR:CarrierCarbon (key)
+  (setq key (RMR:CarrierSpec key))
+  (if key (nth 4 key) 0.0)
+)
+
+(defun RMR:CarrierName (key)
+  (setq key (RMR:CarrierSpec key))
+  (if key (nth 1 key) key)
+)
+
+(defun RMR:PsiSum (counts / total spec index)
+  ;; counts is an alist of (Type . Number), total is in W/K.
+  (setq total 0.0)
+  (foreach spec counts
+    (setq index (RMR:PsiSpec (car spec)))
+    (if index
+      (setq total (+ total (* (float (nth 1 index)) (cdr spec))))
+    )
+  )
+  total
+)
+
+(defun RMR:FabricVerdict (u target maximum)
+  (cond
+    ((<= u target) "PASS")
+    ((<= u maximum) "TARGET EXCEEDED")
+    (T "FAIL")
+  )
+)
+
+(defun RMR:WaterBenchmark (use / spec found)
+  (foreach spec *RMR-WATER-BENCHMARKS*
+    (if (= (strcase (nth 0 spec)) (strcase use)) (setq found spec))
+  )
+  found
+)
+
+(defun RMR:DaylightSpec (use / spec found)
+  (foreach spec *RMR-DAYLIGHT-TARGETS*
+    (if (= (strcase (nth 0 spec)) (strcase use)) (setq found spec))
+  )
+  found
+)
+
+(defun RMR:OverheatLimit (use / spec found)
+  (foreach spec *RMR-OVERHEAT-LIMITS*
+    (if (= (strcase (nth 0 spec)) (strcase use)) (setq found spec))
+  )
+  found
+)
+
+(defun RMR:CarbonSpec (material / spec found)
+  (foreach spec *RMR-CARBON-SPECS*
+    (if (= (strcase (nth 0 spec)) (strcase material)) (setq found spec))
+  )
+  found
+)
+
+(defun RMR:CarbonPerM2 (material thickness / spec mass)
+  ;; kgCO2 per square metre = thickness (m) x density x factor.
+  (setq spec (RMR:CarbonSpec material))
+  (if spec
+    (progn
+      (setq mass (* (/ (float thickness) 1000.0) (atof (nth 2 spec))))
+      (* mass (atof (nth 1 spec)))
+    )
+    0.0
+  )
+)
+
+(defun RMR:TargetDesignU (element / type rows spec area u)
+  ;; U value of the build-up type that stands in for this element.
+  (setq type (cond
+               ((= (strcase element) "WALL") "EXTWALL")
+               ((= (strcase element) "PARTY") "INTWALL")
+               ((= (strcase element) "ROOF") "ROOF")
+               ((= (strcase element) "FLOOR") "FLOOR")
+               (T "EXTWALL")
+             ))
+  (setq rows '())
+  (foreach spec (RMR:BuildupRows type)
+    (if (= (strcase (nth 0 spec)) (strcase type))
+      (setq rows (append rows (list (list (nth 2 spec)
+                                          (RMR:BuildupLambda (nth 2 spec))
+                                          (nth 3 spec)))))
+    )
+  )
+  (RMR:UValue rows)
+)
+
+(defun RMR:BuildupLambda (name / spec map)
+  ;; Build-up layer names are drawings, not materials: map them to a lambda.
+  (setq map '(("EXTERNAL RENDER" . 0.500) ("BLOCKWORK" . 0.190)
+              ("CAVITY INSULATION" . 0.040) ("PLASTERBOARD" . 0.250)
+              ("SKIM AND EMULSION" . 0.500) ("STUD PARTITION" . 0.130)
+              ("FLOOR FINISH" . 0.410) ("CEMENT SCREED" . 0.410)
+              ("ACOUSTIC LAYER" . 0.040) ("STRUCTURAL SLAB" . 1.130)
+              ("INSULATION" . 0.022) ("BRICKWORK" . 0.770)
+              ("CONCRETE" . 1.130) ("TIMBER" . 0.130)
+              ("ROOF COVERING" . 0.500) ("BREATHER MEMBRANE" . 0.500)
+              ("STRUCTURAL DECK" . 0.130) ("JOIST AND INSULATION" . 0.040)))
+  (setq spec (assoc (strcase name) map))
+  (if spec (cdr spec) 0.500)
+)
+
+;;; --- fabric check ---------------------------------------------------------------------------------
+(defun C:RMR-FABRIC (/ keys element spec base s y u target maxr verdict)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-FABRIC-TARGETS*))
+  (setq element (RMR:PromptKeyword "Element to check" keys "WALL"))
+  (setq spec (RMR:TargetSpec element))
+  (if spec
+    (progn
+      (setq base (getpoint "\nTop-left of the fabric check: "))
+      (setq u (RMR:TargetDesignU element))
+      (setq target (float (nth 1 spec)))
+      (setq maxr (float (nth 2 spec)))
+      (setq verdict (RMR:FabricVerdict u target maxr))
+      (princ (strcat "\n" element " U " (RMR:Num u 3) " W/m2K  |  target "
+                     (RMR:Num target 2) "  max " (RMR:Num maxr 2) "  |  "
+                     verdict))
+      (if base
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (setq y (cadr base))
+          (RMR:Text base (strcat "FABRIC CHECK  |  " element) (* 3.6 s)
+                    "RMR-HEAD" "RMR-ES-FABRIC" *RMR-BRAND-TERRA*)
+          (setq y (- y (* 8.0 s)))
+          (RMR:Text (list (car base) y 0.0)
+                    (strcat "U value  " (RMR:Num u 3) " W/m2K") (* 5.0 s)
+                    "RMR-NUMBER" "RMR-ES-FABRIC" *RMR-BRAND-TEAL*)
+          (setq y (- y (* 9.0 s)))
+          (RMR:Text (list (car base) y 0.0)
+                    (strcat "Target " (RMR:Num target 2) "  |  limiting "
+                            (RMR:Num maxr 2) " W/m2K") (* 2.2 s) "RMR-NOTE"
+                    "RMR-ES-FABRIC" *RMR-BRAND-SLATE*)
+          ;; bar against the limiting value
+          (setq y (- y (* 6.0 s)))
+          (RMR:Solid (list (car base) y 0.0) (* 90.0 s) (* 7.0 s)
+                     "RMR-ES-FABRIC" *RMR-BRAND-SAND*)
+          (RMR:Solid (list (car base) y 0.0)
+                     (* 90.0 s (min 1.0 (/ u maxr))) (* 7.0 s)
+                     "RMR-ES-FABRIC"
+                     (if (= verdict "PASS") *RMR-BRAND-TEAL*
+                       (if (= verdict "FAIL") *RMR-BRAND-TERRA*
+                         *RMR-BRAND-GOLD*)))
+          (RMR:Rect (list (car base) y 0.0) (* 90.0 s) (* 7.0 s)
+                    "RMR-ES-FABRIC" *RMR-BRAND-INK*)
+          (RMR:Text (list (car base) (- y (* 7.0 s)) 0.0) verdict (* 3.4 s)
+                    "RMR-HEAD" "RMR-ES-FABRIC"
+                    (if (= verdict "PASS") *RMR-BRAND-TEAL*
+                      *RMR-BRAND-TERRA*))
+          (RMR:Text (list (car base) (- y (* 13.0 s)) 0.0) (nth 3 spec)
+                    (* 2.0 s) "RMR-NOTE" "RMR-ES-FABRIC" *RMR-BRAND-SLATE*)
+        )
+      )
+      (setq *RMR-ENERGY-LOG* (append *RMR-ENERGY-LOG*
+                                (list (list "FABRIC" element verdict))))
+    )
+  )
+  (princ)
+)
+
+;;; --- U value table -------------------------------------------------------------------------------
+(defun RMR:UValueRow (type u target / element)
+  ;; One schedule row: build-up, U value, target, limit, verdict.
+  (setq element (cond ((= type "EXTWALL") "WALL")
+                      ((= type "INTWALL") "PARTY")
+                      (T type)))
+  (list type
+        (RMR:Num u 3)
+        (RMR:Num (float (nth 1 target)) 2)
+        (RMR:Num (float (nth 2 target)) 2)
+        (RMR:FabricVerdict u (float (nth 1 target)) (float (nth 2 target))))
+)
+
+(defun C:RMR-UVALUES (/ base s rows type u target element)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (foreach type (RMR:BuildupTypes)
+    (setq element (cond ((= type "EXTWALL") "WALL")
+                        ((= type "INTWALL") "PARTY")
+                        (T type)))
+    (setq u (RMR:TargetDesignU element))
+    (setq target (RMR:TargetSpec element))
+    (if target
+      (setq rows (append rows (list (RMR:UValueRow type u target))))
+    )
+  )
+  (setq base (getpoint "\nTop-left of the U value schedule: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:DocTable base "FABRIC U VALUE SCHEDULE  |  RMR-UVALUES"
+                    "Every build-up type against the target and limiting values"
+                    '("BUILD-UP" "U VALUE" "TARGET" "LIMIT" "VERDICT")
+                    (list (* 44.0 s) (* 24.0 s) (* 22.0 s) (* 22.0 s)
+                          (* 34.0 s))
+                    rows nil s)
+      (princ (strcat "\nU value schedule drawn for " (itoa (length rows))
+                     " build-up types."))
+    )
+  )
+  (princ)
+)
+
+;;; --- thermal bridge ------------------------------------------------------------------------------
+(defun C:RMR-THERMBRIDGE (/ base s rows count spec type n psi total y
+                          weights)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq total 0.0)
+  (setq weights '())
+  (foreach spec *RMR-THERMAL-BRIDGES*
+    (setq n (RMR:PromptInt (strcat (nth 0 spec) " junctions") 0))
+    (if (> n 0)
+      (progn
+        (setq psi (* n (float (nth 1 spec))))
+        (setq total (+ total psi))
+        (setq weights (append weights (list (cons (nth 0 spec) n))))
+        (setq rows (append rows
+                      (list (list (nth 0 spec) (itoa n)
+                                  (RMR:Num (float (nth 1 spec)) 3)
+                                  (RMR:Num psi 3)))))
+      )
+    )
+  )
+  (if rows
+    (progn
+      (setq base (getpoint "\nTop-left of the thermal bridge summary: "))
+      (if base
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (RMR:DocTable base "THERMAL BRIDGE SUMMARY  |  RMR-THERMBRIDGE"
+                        (strcat "Total heat loss coefficient "
+                                (RMR:Num total 3) " W/K")
+                        '("TYPE" "COUNT" "PSI" "HEAT LOSS")
+                        (list (* 40.0 s) (* 22.0 s) (* 22.0 s) (* 30.0 s))
+                        rows nil s)
+          (princ (strcat "\nThermal bridges: " (RMR:Num total 3)
+                         " W/K across " (itoa (length rows)) " types."))
+          (princ (strcat "  |  cross check "
+                         (RMR:Num (RMR:PsiSum weights) 3) " W/K"))
+        )
+      )
+      (setq *RMR-ENERGY-LOG* (append *RMR-ENERGY-LOG*
+                                (list (list "BRIDGE" (RMR:Num total 3) "RECORDED"))))
+    )
+    (princ "\nNo junctions entered.")
+  )
+  (princ)
+)
+
+;;; --- energy demand -------------------------------------------------------------------------------
+(defun C:RMR-ENERGYDEMAND (/ area occupancy hours carrier key spec kwh
+                           benchmark per_m2 cost carbon base s rows band)
+  (RMR:EnsureReady)
+  (setq area (RMR:PromptReal "Gross floor area in sq m" 1200.0))
+  (setq occupancy (RMR:PromptInt "Occupants" 90))
+  (setq hours (RMR:PromptInt "Operating hours per week" 50))
+  (setq key (RMR:PromptKeyword "Energy carrier"
+                               (RMR:KeywordList *RMR-ENERGY-CARRIERS*) "GAS"))
+  (setq spec (RMR:CarrierSpec key))
+  ;; A simple benchmark model: base load plus hours, per square metre.
+  (setq benchmark (+ 45.0 (* 0.55 (float hours))))
+  (setq kwh (* benchmark area))
+  (setq per_m2 (/ kwh area))
+  (setq cost (* kwh (float (nth 3 spec))))
+  (setq carbon (* kwh (float (nth 4 spec))))
+  (princ (strcat "\n" (RMR:Num per_m2 1) " kWh/m2/yr  |  "
+                 (RMR:Num kwh 0) " kWh  |  " (RMR:Num cost 0)
+                 " per year  |  " (RMR:Num carbon 0) " kgCO2"))
+  (setq base (getpoint "\nTop-left of the energy demand panel: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "ENERGY DEMAND  |  RMR-ENERGYDEMAND" (* 3.6 s) "RMR-HEAD"
+                "RMR-ES-ENERGY" *RMR-BRAND-TERRA*)
+      (RMR:Text (list (car base) (- (cadr base) (* 9.0 s)) 0.0)
+                (strcat (RMR:Num per_m2 1) " kWh/m2 per year") (* 5.0 s)
+                "RMR-NUMBER" "RMR-ES-ENERGY" *RMR-BRAND-TEAL*)
+      (setq rows (list (list "AREA" (strcat (RMR:Num area 0) " sq m"))
+                       (list "OCCUPANTS" (itoa occupancy))
+                       (list "HOURS" (strcat (itoa hours) " per week"))
+                       (list "CARRIER" (RMR:CarrierName (nth 0 spec)))
+                       (list "DEMAND" (strcat (RMR:Num kwh 0) " kWh/yr"))
+                       (list "COST" (RMR:Num cost 0))
+                       (list "CARBON" (strcat (RMR:Num carbon 0) " kgCO2/yr"))))
+      (setq band (- (cadr base) (* 17.0 s)))
+      (foreach row rows
+        (RMR:Text (list (car base) band 0.0) (nth 0 row) (* 2.2 s) "RMR-HEAD"
+                  "RMR-ES-ENERGY" *RMR-BRAND-TERRA*)
+        (RMR:Text (list (+ (car base) (* 28.0 s)) band 0.0) (nth 1 row)
+                  (* 2.2 s) "RMR-BODY" "RMR-ES-ENERGY" *RMR-BRAND-INK*)
+        (setq band (- band (* 6.4 s)))
+      )
+      (RMR:Text (list (car base) (- band (* 3.0 s)) 0.0)
+                "Benchmark model: 45 kWh/m2 base plus 0.55 per weekly hour"
+                (* 1.9 s) "RMR-NOTE" "RMR-ES-ENERGY" *RMR-BRAND-SLATE*)
+      (RMR:Text (list (car base) (- band (* 8.0 s)) 0.0)
+                (strcat "Operational rating band "
+                        (if (<= per_m2 60.0) "A"
+                          (if (<= per_m2 90.0) "B"
+                            (if (<= per_m2 120.0) "C"
+                              (if (<= per_m2 160.0) "D" "E")))))
+                (* 2.6 s) "RMR-HEAD" "RMR-ES-ENERGY" *RMR-BRAND-TERRA*)
+    )
+  )
+  (setq *RMR-ENERGY-LOG* (append *RMR-ENERGY-LOG*
+                            (list (list "ENERGY" (RMR:Num per_m2 1) key))))
+  (princ)
+)
+
+;;; --- carbon footprint ----------------------------------------------------------------------------
+(defun C:RMR-CARBON (/ area grid gas elec factor total per_m2 base s rows kwh
+                    carbon)
+  (RMR:EnsureReady)
+  (setq area (RMR:PromptReal "Gross floor area in sq m" 1200.0))
+  (setq grid (RMR:PromptReal "Grid electricity in kWh per year" 140000.0))
+  (setq gas (RMR:PromptReal "Mains gas in kWh per year" 100000.0))
+  (setq carbon (+ (* grid (RMR:CarrierCarbon "ELEC"))
+                  (* gas (RMR:CarrierCarbon "GAS"))))
+  (setq per_m2 (if (> area 0.0) (/ carbon area) 0.0))
+  (princ (strcat "\nOperational carbon " (RMR:Num carbon 0)
+                 " kgCO2/yr  |  " (RMR:Num per_m2 1) " kgCO2/m2/yr"))
+  (setq base (getpoint "\nTop-left of the carbon panel: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "OPERATIONAL CARBON  |  RMR-CARBON" (* 3.6 s) "RMR-HEAD"
+                "RMR-ES-CARBON" *RMR-BRAND-TERRA*)
+      (RMR:Text (list (car base) (- (cadr base) (* 10.0 s)) 0.0)
+                (strcat (RMR:Num per_m2 1) " kgCO2/m2 per year") (* 4.6 s)
+                "RMR-NUMBER" "RMR-ES-CARBON" *RMR-BRAND-INK*)
+      (setq rows (list (list "ELECTRICITY" (strcat (RMR:Num grid 0) " kWh")
+                             (RMR:Num (* grid (RMR:CarrierCarbon "ELEC")) 0))
+                       (list "GAS" (strcat (RMR:Num gas 0) " kWh")
+                             (RMR:Num (* gas (RMR:CarrierCarbon "GAS")) 0))))
+      (RMR:DocTable (list (car base) (- (cadr base) (* 17.0 s)) 0.0)
+                    nil "kgCO2 per year by carrier"
+                    '("CARRIER" "CONSUMPTION" "CARBON")
+                    (list (* 34.0 s) (* 38.0 s) (* 30.0 s)) rows nil s)
+      (RMR:Text (list (car base) (- (cadr base) (* 40.0 s)) 0.0)
+                (strcat "Total " (RMR:Num carbon 0) " kgCO2 per year")
+                (* 2.6 s) "RMR-NUMBER" "RMR-ES-CARBON" *RMR-BRAND-TERRA*)
+      (RMR:Text (list (car base) (- (cadr base) (* 46.0 s)) 0.0)
+                "Factors from *RMR-ENERGY-CARRIERS*, editable in one place"
+                (* 1.9 s) "RMR-NOTE" "RMR-ES-CARBON" *RMR-BRAND-SLATE*)
+    )
+  )
+  (setq *RMR-ENERGY-LOG* (append *RMR-ENERGY-LOG*
+                            (list (list "CARBON" (RMR:Num per_m2 1) "kgCO2"))))
+  (princ)
+)
+
+;;; --- photovoltaic array --------------------------------------------------------------------------
+(defun C:RMR-PV (/ spec kw panels yield_ cost saved carbon payback base s
+                rows)
+  (RMR:EnsureReady)
+  (setq kw (RMR:PromptReal "Array size in kWp" 20.0))
+  (setq spec (RMR:TableSpec "PV" *RMR-LZC-SPECS*))
+  (setq yield_ (* kw 950.0))
+  (setq cost (* kw (float (nth 2 spec))))
+  (setq saved (* yield_ (RMR:CarrierPrice "ELEC")))
+  (setq carbon (* yield_ (RMR:CarrierCarbon "ELEC")))
+  (setq payback (if (> saved 0.0) (/ cost saved) 0.0))
+  (princ (strcat "\n" (RMR:Num kw 1) " kWp  |  " (RMR:Num yield_ 0)
+                 " kWh/yr  |  payback " (RMR:Num payback 1) " years"))
+  (setq base (getpoint "\nTop-left of the PV panel: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "PHOTOVOLTAIC ARRAY  |  RMR-PV" (* 3.6 s) "RMR-HEAD"
+                "RMR-ES-ENERGY" *RMR-BRAND-TERRA*)
+      ;; a little array of panels
+      (setq rows 4)
+      (setq panels 0)
+      (while (< panels rows)
+        (RMR:Solid (list (+ (car base) (* panels 16.0 s))
+                         (- (cadr base) (* 14.0 s)) 0.0)
+                   (* 14.0 s) (* 26.0 s) "RMR-ES-ENERGY" *RMR-BRAND-BLUE*)
+        (RMR:Rect (list (+ (car base) (* panels 16.0 s))
+                        (- (cadr base) (* 14.0 s)) 0.0)
+                  (* 14.0 s) (* 26.0 s) "RMR-ES-ENERGY" *RMR-BRAND-INK*)
+        (RMR:Line (list (+ (car base) (* panels 16.0 s))
+                        (- (cadr base) (* 27.0 s)) 0.0)
+                  (list (+ (car base) (* panels 16.0 s) (* 14.0 s))
+                        (- (cadr base) (* 27.0 s)) 0.0)
+                  "RMR-ES-ENERGY" *RMR-BRAND-INK*)
+        (setq panels (1+ panels))
+      )
+      (RMR:Text (list (car base) (- (cadr base) (* 46.0 s)) 0.0)
+                (strcat (RMR:Num kw 1) " kWp  |  " (RMR:Num yield_ 0)
+                        " kWh per year") (* 2.6 s) "RMR-NUMBER"
+                "RMR-ES-ENERGY" *RMR-BRAND-INK*)
+      (RMR:Text (list (car base) (- (cadr base) (* 52.0 s)) 0.0)
+                (strcat "Capital " (RMR:Num cost 0) "  |  saves "
+                        (RMR:Num saved 0) " per year") (* 2.1 s) "RMR-BODY"
+                "RMR-ES-ENERGY" *RMR-BRAND-TEAL*)
+      (RMR:Text (list (car base) (- (cadr base) (* 58.0 s)) 0.0)
+                (strcat "Payback " (RMR:Num payback 1) " years  |  avoids "
+                        (RMR:Num carbon 0) " kgCO2/yr") (* 2.1 s) "RMR-NOTE"
+                "RMR-ES-ENERGY" *RMR-BRAND-SLATE*)
+    )
+  )
+  (setq *RMR-ENERGY-LOG* (append *RMR-ENERGY-LOG*
+                            (list (list "PV" (RMR:Num yield_ 0) "kWh"))))
+  (princ)
+)
+
+;;; --- water consumption ---------------------------------------------------------------------------
+(defun C:RMR-WATER (/ keys use spec people count litres base s rows benchmark
+                   verdict wcs basins showers kitchens)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-WATER-BENCHMARKS*))
+  (setq use (RMR:PromptKeyword "Building use" keys "OFFICE"))
+  (setq spec (RMR:WaterBenchmark use))
+  (setq people (RMR:PromptInt "Occupants" 90))
+  (setq wcs (RMR:PromptInt "WC uses per person per day" 4))
+  (setq basins (RMR:PromptInt "Basin uses per person per day" 4))
+  (setq showers (RMR:PromptInt "Shower uses per person per day" 1))
+  (setq kitchens (RMR:PromptInt "Kitchen tap uses per person per day" 2))
+  ;; litres per person per day = uses x the litres per use in the fixture table
+  (setq litres 0.0)
+  (setq count 0)
+  (foreach spec *RMR-WATER-FIXTURES*
+    (setq count (cond
+                  ((= (nth 0 spec) "WC") wcs)
+                  ((= (nth 0 spec) "BASIN") basins)
+                  ((= (nth 0 spec) "SHOWER") showers)
+                  ((= (nth 0 spec) "KITCHEN") kitchens)
+                  (T 0)))
+    (setq litres (+ litres (* count (atof (nth 2 spec)))))
+  )
+  (setq benchmark (float (nth 2 spec)))
+  (setq verdict (if (<= litres benchmark) "PASS" "REVIEW"))
+  (princ (strcat "\n" (RMR:Num litres 1) " litres per person per day  |  "
+                 "benchmark " (RMR:Num benchmark 0) "  |  " verdict))
+  (setq base (getpoint "\nTop-left of the water panel: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base (strcat "WATER CONSUMPTION  |  " (nth 1 spec)) (* 3.4 s)
+                "RMR-HEAD" "RMR-ES-WATER" *RMR-BRAND-BLUE*)
+      (RMR:Text (list (car base) (- (cadr base) (* 10.0 s)) 0.0)
+                (strcat (RMR:Num litres 1) " litres/person/day") (* 5.0 s)
+                "RMR-NUMBER" "RMR-ES-WATER" *RMR-BRAND-TEAL*)
+      (setq rows (list (list "WC" (strcat (itoa wcs) " x 4.0 l") "4.0")
+                       (list "BASIN" (strcat (itoa basins) " x 2.0 l") "2.0")
+                       (list "SHOWER" (strcat (itoa showers) " x 32.0 l")
+                             "32.0")
+                       (list "KITCHEN" (strcat (itoa kitchens) " x 6.0 l")
+                             "6.0")))
+      (RMR:DocTable (list (car base) (- (cadr base) (* 18.0 s)) 0.0)
+                    nil (strcat "Benchmark " (RMR:Num benchmark 0)
+                                " litres per person per day  |  " verdict)
+                    '("FIXTURE" "USES" "LITRES")
+                    (list (* 28.0 s) (* 40.0 s) (* 22.0 s)) rows nil s)
+      (RMR:Text (list (car base) (- (cadr base) (* 52.0 s)) 0.0)
+                (strcat "Daily total " (RMR:Num (* litres people) 0)
+                        " litres for " (itoa people) " people") (* 2.2 s)
+                "RMR-BODY" "RMR-ES-WATER" *RMR-BRAND-INK*)
+    )
+  )
+  (setq *RMR-ENERGY-LOG* (append *RMR-ENERGY-LOG*
+                            (list (list "WATER" (RMR:Num litres 1) verdict))))
+  (princ)
+)
+
+;;; --- daylight factor -----------------------------------------------------------------------------
+(defun C:RMR-DAYLIGHT (/ keys use spec room_w room_d glass_w glass_h tau
+                      theta df target base s w)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-DAYLIGHT-TARGETS*))
+  (setq use (RMR:PromptKeyword "Room use" keys "OFFICE"))
+  (setq spec (RMR:DaylightSpec use))
+  (setq room_w (RMR:PromptReal "Room width in m" 6.0))
+  (setq room_d (RMR:PromptReal "Room depth in m" 6.0))
+  (setq glass_w (RMR:PromptReal "Total glazing width in m" 3.0))
+  (setq glass_h (RMR:PromptReal "Glazing height in m" 1.5))
+  (setq tau (RMR:PromptReal "Visible transmittance of the glass" 0.70))
+  ;; BRE average daylight factor:
+  ;;   DF = (window area x tau x theta x M) / total surface area, as a percentage
+  ;; theta is the angle of visible sky in degrees, M the maintenance factor 0.5.
+  (setq theta 60.0)
+  (setq df (/ (* (* glass_w glass_h) tau theta 0.5)
+              (* (* room_w room_d) 2.0)))
+  (setq target (float (nth 2 spec)))
+  (princ (strcat "\nDaylight factor " (RMR:Num df 2) " per cent  |  target "
+                 (RMR:Num target 1) "  |  "
+                 (if (>= df target) "PASS" "REVIEW")))
+  (setq base (getpoint "\nTop-left of the daylight panel: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base (strcat "DAYLIGHT FACTOR  |  " (nth 1 spec)) (* 3.4 s)
+                "RMR-HEAD" "RMR-ES-DAYLIGHT" *RMR-BRAND-GOLD*)
+      (RMR:Text (list (car base) (- (cadr base) (* 10.0 s)) 0.0)
+                (strcat (RMR:Num df 2) " per cent average DF") (* 4.6 s)
+                "RMR-NUMBER" "RMR-ES-DAYLIGHT" *RMR-BRAND-INK*)
+      ;; bar against twice the target
+      (setq w (* 80.0 s))
+      (RMR:Solid (list (car base) (- (cadr base) (* 20.0 s)) 0.0) w
+                 (* 7.0 s) "RMR-ES-DAYLIGHT" *RMR-BRAND-SAND*)
+      (RMR:Solid (list (car base) (- (cadr base) (* 20.0 s)) 0.0)
+                 (* w (min 1.0 (/ df (* 2.0 target)))) (* 7.0 s)
+                 "RMR-ES-DAYLIGHT" *RMR-BRAND-GOLD*)
+      (RMR:Rect (list (car base) (- (cadr base) (* 20.0 s)) 0.0) w (* 7.0 s)
+                "RMR-ES-DAYLIGHT" *RMR-BRAND-INK*)
+      (RMR:Line (list (+ (car base) (/ w 2.0)) (- (cadr base) (* 22.0 s)) 0.0)
+                (list (+ (car base) (/ w 2.0)) (- (cadr base) (* 18.0 s)) 0.0)
+                "RMR-ES-DAYLIGHT" *RMR-BRAND-INK*)
+      (RMR:Text (list (car base) (- (cadr base) (* 28.0 s)) 0.0)
+                (strcat "Target " (RMR:Num target 1)
+                        " per cent  |  glass area "
+                        (RMR:Num (* glass_w glass_h) 1) " sq m")
+                (* 2.1 s) "RMR-BODY" "RMR-ES-DAYLIGHT" *RMR-BRAND-INK*)
+      (RMR:Text (list (car base) (- (cadr base) (* 34.0 s)) 0.0)
+                (strcat "Room " (RMR:Num room_w 1) " x " (RMR:Num room_d 1)
+                        " m  |  transmittance " (RMR:Num tau 2))
+                (* 2.0 s) "RMR-NOTE" "RMR-ES-DAYLIGHT" *RMR-BRAND-SLATE*)
+      (RMR:Text (list (car base) (- (cadr base) (* 40.0 s)) 0.0)
+                "BRE average: A x tau x theta x M / total surface area"
+                (* 1.9 s) "RMR-NOTE" "RMR-ES-DAYLIGHT" *RMR-BRAND-SLATE*)
+    )
+  )
+  (setq *RMR-ENERGY-LOG* (append *RMR-ENERGY-LOG*
+                            (list (list "DAYLIGHT" (RMR:Num df 2)
+                                        (if (>= df target) "PASS" "REVIEW")))))
+  (princ)
+)
+
+;;; --- overheating ---------------------------------------------------------------------------------
+(defun C:RMR-OVERHEAT (/ keys use spec limit tmax hours base s rows verdict
+                      exceed)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-OVERHEAT-LIMITS*))
+  (setq use (RMR:PromptKeyword "Space use" keys "DWELLING"))
+  (setq spec (RMR:OverheatLimit use))
+  (setq tmax (RMR:PromptReal "Peak operative temperature in C" 27.5))
+  (setq hours (RMR:PromptReal "Hours above 26 C in the design week" 12.0))
+  (setq limit (atof (nth 1 spec)))
+  (setq verdict (if (and (<= tmax limit) (<= hours 24.0)) "PASS" "REVIEW"))
+  (princ (strcat "\nPeak " (RMR:Num tmax 1) " C against " (RMR:Num limit 1)
+                 " C  |  " (RMR:Num hours 0) " h above 26 C  |  " verdict))
+  (setq base (getpoint "\nTop-left of the overheating panel: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base (strcat "OVERHEATING CHECK  |  " use) (* 3.4 s)
+                "RMR-HEAD" "RMR-ES-DAYLIGHT" *RMR-BRAND-TERRA*)
+      (RMR:Text (list (car base) (- (cadr base) (* 10.0 s)) 0.0)
+                (strcat (RMR:Num tmax 1) " C peak") (* 4.6 s) "RMR-NUMBER"
+                "RMR-ES-DAYLIGHT" *RMR-BRAND-INK*)
+      (RMR:Text (list (car base) (- (cadr base) (* 18.0 s)) 0.0)
+                (strcat "Threshold " (RMR:Num limit 1) " C  |  "
+                        (RMR:Num hours 0) " hours above 26 C") (* 2.2 s)
+                "RMR-BODY" "RMR-ES-DAYLIGHT" *RMR-BRAND-INK*)
+      (RMR:Solid (list (car base) (- (cadr base) (* 26.0 s)) 0.0)
+                 (* 80.0 s (min 1.0 (/ hours 24.0))) (* 7.0 s)
+                 "RMR-ES-DAYLIGHT"
+                 (if (= verdict "PASS") *RMR-BRAND-TEAL* *RMR-BRAND-TERRA*))
+      (RMR:Rect (list (car base) (- (cadr base) (* 26.0 s)) 0.0) (* 80.0 s)
+                (* 7.0 s) "RMR-ES-DAYLIGHT" *RMR-BRAND-INK*)
+      (RMR:Text (list (car base) (- (cadr base) (* 34.0 s)) 0.0)
+                (strcat verdict "  |  limit 24 hours") (* 3.0 s) "RMR-HEAD"
+                "RMR-ES-DAYLIGHT"
+                (if (= verdict "PASS") *RMR-BRAND-TEAL* *RMR-BRAND-TERRA*))
+      (RMR:Text (list (car base) (- (cadr base) (* 40.0 s)) 0.0) (nth 2 spec)
+                (* 1.9 s) "RMR-NOTE" "RMR-ES-DAYLIGHT" *RMR-BRAND-SLATE*)
+    )
+  )
+  (setq *RMR-ENERGY-LOG* (append *RMR-ENERGY-LOG*
+                            (list (list "OVERHEAT" (RMR:Num tmax 1) verdict))))
+  (princ)
+)
+
+;;; --- renewable potential -------------------------------------------------------------------------
+(defun C:RMR-LZC (/ keys key spec area capacity yield_ cost carbon base s
+                 rows count)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-LZC-SPECS*))
+  (setq key (RMR:PromptKeyword "Low carbon technology" keys "PV"))
+  (setq spec (RMR:TableSpec key *RMR-LZC-SPECS*))
+  (setq capacity (RMR:PromptReal "Installed capacity or number of units" 20.0))
+  (setq yield_ (* capacity (float (nth 3 spec))))
+  (setq cost (* capacity (float (nth 2 spec))))
+  (setq carbon (* yield_ (float (nth 4 spec))))
+  (princ (strcat "\n" (nth 1 spec) ": " (RMR:Num yield_ 0)
+                 " kWh/yr  |  capital " (RMR:Num cost 0) "  |  saves "
+                 (RMR:Num carbon 0) " kgCO2"))
+  (setq base (getpoint "\nTop-left of the low carbon panel: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base (strcat "LOW CARBON OPTION  |  " (nth 1 spec)) (* 3.4 s)
+                "RMR-HEAD" "RMR-ES-ENERGY" *RMR-BRAND-TEAL*)
+      (setq rows (list (list "CAPACITY" (RMR:Num capacity 1))
+                       (list "OUTPUT" (strcat (RMR:Num yield_ 0) " kWh/yr"))
+                       (list "CAPITAL" (RMR:Num cost 0))
+                       (list "CO2 SAVED" (strcat (RMR:Num carbon 0) " kg/yr"))
+                       (list "UNIT COST" (RMR:Num (float (nth 2 spec)) 0))))
+      (setq count (- (cadr base) (* 9.0 s)))
+      (foreach detail rows
+        (RMR:Text (list (car base) count 0.0) (nth 0 detail) (* 2.0 s)
+                  "RMR-HEAD" "RMR-ES-ENERGY" *RMR-BRAND-TERRA*)
+        (RMR:Text (list (+ (car base) (* 30.0 s)) count 0.0) (nth 1 detail)
+                  (* 2.0 s) "RMR-BODY" "RMR-ES-ENERGY" *RMR-BRAND-INK*)
+        (setq count (- count (* 6.0 s)))
+      )
+      (RMR:Text (list (car base) (- count (* 3.0 s)) 0.0) (nth 5 spec)
+                (* 1.9 s) "RMR-NOTE" "RMR-ES-ENERGY" *RMR-BRAND-SLATE*)
+    )
+  )
+  (setq *RMR-ENERGY-LOG* (append *RMR-ENERGY-LOG*
+                            (list (list "LZC" (nth 0 spec) (RMR:Num yield_ 0)))))
+  (princ)
+)
+
+;;; --- embodied carbon -----------------------------------------------------------------------------
+(defun C:RMR-EMBODIED (/ area material thickness volume kg co2 per_m2 base s
+                      rows total steel concrete timber)
+  (RMR:EnsureReady)
+  (setq area (RMR:PromptReal "Floor area in sq m" 1200.0))
+  (setq steel (RMR:PromptReal "Steel in kg per sq m" 45.0))
+  (setq concrete (RMR:PromptReal "Concrete in kg per sq m" 480.0))
+  (setq timber (RMR:PromptReal "Timber in kg per sq m" 12.0))
+  (setq kg 0.0)
+  ;; kgCO2 per square metre, straight from the material factors
+  (setq kg (+ (* steel (atof (nth 1 (RMR:CarbonSpec "STEEL"))))
+              (* concrete (atof (nth 1 (RMR:CarbonSpec "CONCRETE"))))
+              (* timber (atof (nth 1 (RMR:CarbonSpec "TIMBER"))))))
+  (setq kg (+ kg (RMR:CarbonPerM2 "GLASS" 24)))
+  (setq co2 (* kg area))
+  (princ (strcat "\nEmbodied " (RMR:Num kg 1) " kgCO2/m2  |  total "
+                 (RMR:Num co2 0) " kgCO2"))
+  (setq base (getpoint "\nTop-left of the embodied carbon panel: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "EMBODIED CARBON  |  RMR-EMBODIED" (* 3.4 s) "RMR-HEAD"
+                "RMR-ES-CARBON" *RMR-BRAND-INK*)
+      (RMR:Text (list (car base) (- (cadr base) (* 10.0 s)) 0.0)
+                (strcat (RMR:Num kg 1) " kgCO2 per sq m") (* 4.6 s)
+                "RMR-NUMBER" "RMR-ES-CARBON" *RMR-BRAND-TERRA*)
+      (setq rows (list (list "STEEL" (RMR:Num steel 0) "kg/m2")
+                       (list "CONCRETE" (RMR:Num concrete 0) "kg/m2")
+                       (list "TIMBER" (RMR:Num timber 0) "kg/m2")
+                       (list "GLASS" "24" "mm unit")))
+      (RMR:DocTable (list (car base) (- (cadr base) (* 18.0 s)) 0.0)
+                    nil (strcat "Total " (RMR:Num co2 0) " kgCO2 for "
+                                (RMR:Num area 0) " sq m")
+                    '("MATERIAL" "MASS" "UNIT")
+                    (list (* 34.0 s) (* 26.0 s) (* 20.0 s)) rows nil s)
+      (RMR:Text (list (car base) (- (cadr base) (* 50.0 s)) 0.0)
+                "A1 to A3 cradle to gate factors from *RMR-CARBON-SPECS*"
+                (* 1.9 s) "RMR-NOTE" "RMR-ES-CARBON" *RMR-BRAND-SLATE*)
+    )
+  )
+  (setq *RMR-ENERGY-LOG* (append *RMR-ENERGY-LOG*
+                            (list (list "EMBODIED" (RMR:Num kg 1) "kgCO2/m2"))))
+  (princ)
+)
+
+;;; --- sustainability report -----------------------------------------------------------------------
+(defun C:RMR-ESREPORT (/ path lines row item)
+  (RMR:EnsureReady)
+  (princ "\nRooMNRooF sustainability report: fabric targets and this session.")
+  (setq path (getfiled "Save the sustainability report"
+                       "RooMNRooF_Sustainability.txt" "txt" 1))
+  (if path
+    (progn
+      (setq lines (list "RooMNRooF ENERGY AND SUSTAINABILITY REPORT"
+                        (strcat "Project: " (RMR:ProjectValue "PROJECT" ""))
+                        (strcat "Date: " (RMR:TodayDate))
+                        ""
+                        "FABRIC TARGETS"))
+      (foreach item *RMR-FABRIC-TARGETS*
+        (setq lines (append lines
+                        (list (strcat "  " (nth 0 item) "  target "
+                                      (RMR:Num (float (nth 1 item)) 2)
+                                      "  limit "
+                                      (RMR:Num (float (nth 2 item)) 2))))))
+      (setq lines (append lines (list "" "RESULTS THIS SESSION")))
+      (if *RMR-ENERGY-LOG*
+        (progn
+          (foreach row *RMR-ENERGY-LOG*
+            (setq lines (append lines
+                            (list (strcat "  " (nth 0 row) "  " (nth 1 row)
+                                          "  " (nth 2 row))))))
+        )
+        (setq lines (append lines (list "  No checks run in this session.")))
+      )
+      (setq lines (append lines
+                    (list ""
+                          "All factors, targets and benchmarks are read from the editable"
+                          "tables at the top of RooMNRooF_Master.lsp.")))
+      (if (RMR:WriteLines path lines)
+        (princ (strcat "\nSustainability report written: " path))
         (princ "\nCould not write the report.")
       )
     )

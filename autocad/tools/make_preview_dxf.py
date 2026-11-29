@@ -191,6 +191,15 @@ def load_lisp_data():
         "fac_grades": _extract_form(src, "*RMR-CONDITION-GRADES*"),
         "fac_compliance": _extract_form(src, "*RMR-COMPLIANCE-ITEMS*"),
         "fac_space": _extract_form(src, "*RMR-SPACE-STANDARDS*"),
+        "es_fabric": _extract_form(src, "*RMR-FABRIC-TARGETS*"),
+        "es_bridges": _extract_form(src, "*RMR-THERMAL-BRIDGES*"),
+        "es_carriers": _extract_form(src, "*RMR-ENERGY-CARRIERS*"),
+        "es_lzc": _extract_form(src, "*RMR-LZC-SPECS*"),
+        "es_water": _extract_form(src, "*RMR-WATER-FIXTURES*"),
+        "es_bench": _extract_form(src, "*RMR-WATER-BENCHMARKS*"),
+        "es_daylight": _extract_form(src, "*RMR-DAYLIGHT-TARGETS*"),
+        "es_overheat": _extract_form(src, "*RMR-OVERHEAT-LIMITS*"),
+        "es_carbon": _extract_form(src, "*RMR-CARBON-SPECS*"),
     }
 
 
@@ -4671,6 +4680,474 @@ def build_facility():
 
 
 # --------------------------------------------------------------------------- #
+# 14.0 ENERGY AND SUSTAINABILITY SHEET PANELS
+# --------------------------------------------------------------------------- #
+ES_FABRIC = DATA["es_fabric"]
+ES_BRIDGES = DATA["es_bridges"]
+ES_CARRIERS = DATA["es_carriers"]
+ES_LZC = DATA["es_lzc"]
+ES_WATER = DATA["es_water"]
+ES_BENCH = DATA["es_bench"]
+ES_DAYLIGHT = DATA["es_daylight"]
+ES_OVERHEAT = DATA["es_overheat"]
+ES_CARBON = DATA["es_carbon"]
+
+# the build-up lambdas the LISP carries for RMR:TargetDesignU
+ES_LAMBDA = {
+    "EXTERNAL RENDER": 0.500, "BLOCKWORK": 0.190, "CAVITY INSULATION": 0.040,
+    "PLASTERBOARD": 0.250, "SKIM AND EMULSION": 0.500, "STUD PARTITION": 0.130,
+    "FLOOR FINISH": 0.410, "CEMENT SCREED": 0.410, "ACOUSTIC LAYER": 0.040,
+    "STRUCTURAL SLAB": 1.130, "ROOF COVERING": 0.500, "BREATHER MEMBRANE": 0.500,
+    "STRUCTURAL DECK": 0.130, "JOIST AND INSULATION": 0.040,
+}
+
+
+def es_buildup(kind):
+    return [r for r in DATA["buildups"] if str(r[0]).upper() == kind]
+
+
+def es_u(kind):
+    rows = es_buildup(kind)
+    r = sum((float(x[3]) / 1000.0) / ES_LAMBDA.get(x[2], 0.5) for x in rows)
+    return r, 1.0 / (0.17 + r)
+
+
+def draw_es_fabric(sh):
+    x, y, w, h = 20.0, 396.0, 286.0, 140.0
+    ty = _panel(sh, x, y, w, h,
+                "PART L FABRIC CHECK AND U VALUES  |  RMR-FABRIC / RMR-UVALUES")
+
+    # external wall section, drawn at the junction builder's scale
+    k, cx, cy = 0.13, x + 46.0, ty - 6.0
+    for spec in es_buildup("EXTWALL"):
+        thk = float(spec[3]) * k
+        rgb = tuple(int(v) for v in spec[4])
+        sh.solid((cx, cy - thk), 92.0, thk, "RMR-M-HATCH", rgb)
+        sh.rect((cx, cy - thk), 92.0, thk, "RMR-ES-FABRIC", SAND)
+        cy -= thk
+    sh.text((x + 12.0, y + 52.0), "EXTERNAL WALL", 2.0, "RMR-HEAD",
+            "RMR-ES-FABRIC", TERRA)
+    sh.text((x + 12.0, y + 47.0), "5 layers, 291 mm", 1.8, "RMR-NOTE",
+            "RMR-A-TEXT", SLATE)
+
+    r, u = es_u("EXTWALL")
+    sh.text((x + 12.0, y + 34.0), "R  %.3f m2K/W" % r, 2.2, "RMR-NUMBER",
+            "RMR-ES-FABRIC", TEAL)
+    sh.text((x + 12.0, y + 26.0), "U  %.3f W/m2K" % u, 4.6, "RMR-NUMBER",
+            "RMR-ES-FABRIC", SAND)
+
+    target, limit = 0.18, 0.26
+    verdict = "PASS" if u <= target else ("TARGET EXCEEDED" if u <= limit else "FAIL")
+    rgb = TEAL if verdict == "PASS" else (GOLD if verdict == "TARGET EXCEEDED" else TERRA)
+    bx, by, bw = x + 12.0, y + 8.0, 100.0
+    sh.solid((bx, by), bw, 6.0, "RMR-ES-FABRIC", SAND)
+    sh.solid((bx, by), bw * min(1.0, u / limit), 6.0, "RMR-ES-FABRIC", rgb)
+    sh.rect((bx, by), bw, 6.0, "RMR-ES-FABRIC", SAND)
+    sh.line((bx + bw * (target / limit), by - 1.4),
+            (bx + bw * (target / limit), by + 7.4), "RMR-ES-FABRIC", SAND)
+    sh.text((bx, by + 8.4), "TARGET %.2f   LIMIT %.2f" % (target, limit), 1.8,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((bx + bw - 26.0, by + 8.4), verdict, 2.0, "RMR-HEAD",
+            "RMR-ES-FABRIC", rgb)
+
+    # schedule of every build-up type
+    rows = []
+    for kind in ("EXTWALL", "INTWALL", "FLOOR", "ROOF"):
+        rr, uu = es_u(kind)
+        rows.append([kind, "%.3f" % uu, "%.2f" % (1.0 / (0.17 + rr))])
+    _table(sh, x + 126.0, ty - 4.0, ("BUILD-UP", "U", "R"),
+           (40.0, 20.0, 20.0), [[r[0], r[1], r[2]] for r in rows], text=1.7)
+    for i, kind in enumerate(("EXTWALL", "INTWALL", "FLOOR", "ROOF")):
+        rr, uu = es_u(kind)
+        sh.text((x + 134.0, ty - 12.6 - i * 7.6), kind, 1.7, "RMR-LABEL",
+                "RMR-A-TEXT", SAND)
+        sh.text((x + 180.0, ty - 12.6 - i * 7.6), "%.3f" % uu, 1.7, "RMR-NUMBER",
+                "RMR-A-TEXT", TERRA)
+        sh.text((x + 204.0, ty - 12.6 - i * 7.6), "%.2f" % rr, 1.7, "RMR-NUMBER",
+                "RMR-A-TEXT", SLATE)
+    sh.text((x + 132.0, y + 34.0), "BREATHABLE LAMBDA MAP", 1.9, "RMR-HEAD",
+            "RMR-ES-FABRIC", SLATE)
+    sh.text((x + 132.0, y + 28.0), "Build-up layers are drawings,", 1.7,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 132.0, y + 24.0), "not materials: RMR:BuildupLambda", 1.7,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 132.0, y + 20.0), "maps each name to a lambda.", 1.7,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 132.0, y + 13.0), "Every ROOF, FLOOR and WALL", 1.7,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 132.0, y + 9.0), "layer is covered.", 1.7, "RMR-NOTE",
+            "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_es_bridges(sh):
+    x, y, w, h = 316.0, 396.0, 250.0, 140.0
+    ty = _panel(sh, x, y, w, h,
+                "THERMAL BRIDGE SUMMARY  |  RMR-THERMBRIDGE")
+
+    counts = [12, 8, 4, 6, 4, 6]
+    rows, total = [], 0.0
+    for spec, n in zip(ES_BRIDGES, counts):
+        psi = n * float(spec[1])
+        total += psi
+        rows.append([spec[0][:10], str(n), "%.3f" % float(spec[1]),
+                     "%.2f" % psi])
+    rows.append(["TOTAL", "", "", "%.2f" % total])
+    _table(sh, x + 12.0, ty - 4.0, ("TYPE", "NO.", "PSI", "W/K"),
+           (54.0, 18.0, 22.0, 24.0), rows, text=1.9)
+
+    # a junction diagram: wall meeting the floor with the psi line called out
+    bx, by = x + 14.0, y + 58.0
+    sh.solid((bx, by), 12.0, 46.0, "RMR-ES-FABRIC", SAND)
+    sh.rect((bx, by), 12.0, 46.0, "RMR-ES-FABRIC", SAND)
+    sh.solid((bx, by), 96.0, 10.0, "RMR-ES-FABRIC", SAND)
+    sh.rect((bx, by), 96.0, 10.0, "RMR-ES-FABRIC", SAND)
+    sh.circle((bx + 6.0, by + 10.0), 2.4, "RMR-ES-FABRIC", TERRA)
+    sh.line((bx + 8.0, by + 12.0), (bx + 30.0, by + 30.0), "RMR-ES-FABRIC",
+            TERRA)
+    sh.text((bx + 31.0, by + 29.0), "psi 0.100 W/mK", 1.9, "RMR-LABEL",
+            "RMR-ES-FABRIC", TERRA)
+    sh.text((x + 12.0, y + 46.0), "FOUNDATION JUNCTION  |  %d NO." % counts[5], 1.9,
+            "RMR-HEAD", "RMR-ES-FABRIC", SLATE)
+    sh.text((x + 12.0, y + 30.0),
+            "Total heat loss coefficient %.2f W/K" % total, 2.4, "RMR-NUMBER",
+            "RMR-ES-FABRIC", SAND)
+    sh.text((x + 12.0, y + 20.0),
+            "RMR:PsiSum re-adds the same counts as a cross check", 1.8,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 12.0, y + 15.0),
+            "before the summary is drawn.", 1.8, "RMR-NOTE", "RMR-A-TEXT",
+            SLATE)
+    return ty
+
+
+def draw_es_energy(sh):
+    x, y, w, h = 576.0, 396.0, 240.0, 140.0
+    ty = _panel(sh, x, y, w, h,
+                "ENERGY DEMAND AND CARBON  |  RMR-ENERGYDEMAND / RMR-CARBON")
+
+    area, hours = 1200.0, 50
+    bench = 45.0 + 0.55 * hours
+    kwh = bench * area
+    elec = [c for c in ES_CARRIERS if c[0] == "ELEC"][0]
+    gas = [c for c in ES_CARRIERS if c[0] == "GAS"][0]
+    carbon = 140000 * float(elec[4]) + 100000 * float(gas[4])
+
+    sh.text((x + 12.0, ty - 6.0), "%.1f kWh/m2 per year" % bench, 4.4,
+            "RMR-NUMBER", "RMR-ES-ENERGY", TEAL)
+    rows = [["AREA", "1,200 sq m"], ["HOURS", "50 per week"],
+            ["DEMAND", "{:,} kWh/yr".format(int(kwh))],
+            ["COST", "{:,.0f}".format(kwh * float(gas[3]))],
+            ["CARBON", "{:,.0f} kgCO2".format(kwh * float(gas[4]))]]
+    _table(sh, x + 10.0, ty - 12.0, ("ITEM", "VALUE"), (44.0, 84.0), rows,
+           text=1.8)
+
+    # rating band ladder
+    bands = [("A", 60.0), ("B", 90.0), ("C", 120.0), ("D", 160.0), ("E", 400.0)]
+    band = "A" if bench <= 60 else "B" if bench <= 90 else "C" if bench <= 120 else "D" if bench <= 160 else "E"
+    sh.text((x + 10.0, y + 34.0), "OPERATIONAL RATING", 1.9, "RMR-HEAD",
+            "RMR-ES-ENERGY", TERRA)
+    for i, (label, _) in enumerate(bands):
+        on = label == band
+        sh.solid((x + 14.0 + i * 22.0, y + 20.0), 18.0, 10.0, "RMR-ES-ENERGY",
+                 TERRA if on else SAND)
+        sh.rect((x + 14.0 + i * 22.0, y + 20.0), 18.0, 10.0, "RMR-ES-ENERGY",
+                INK)
+        # the letter is centred inside its band, so the boxes never collide
+        sh.text((x + 20.4 + i * 22.0, y + 22.2), label, 2.0, "RMR-NUMBER",
+                "RMR-ES-ENERGY", SAND if on else INK)
+    sh.text((x + 12.0, y + 12.0), "Benchmark model, editable in the carrier table",
+            1.7, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 12.0, y + 7.0), "Carbon {:,} kgCO2  |  {:.1f} kgCO2/m2"
+            .format(int(carbon), carbon / area), 1.8, "RMR-BODY",
+            "RMR-ES-CARBON", SAND)
+    return ty
+
+
+def draw_es_pv(sh):
+    x, y, w, h = 20.0, 242.0, 250.0, 144.0
+    ty = _panel(sh, x, y, w, h,
+                "RENEWABLES AND WATER  |  RMR-PV / RMR-WATER")
+
+    kw = 20.0
+    pv = [r for r in ES_LZC if r[0] == "PV"][0]
+    yield_ = kw * 950.0
+    cost = kw * float(pv[2])
+    saved = yield_ * 0.245
+    payback = cost / saved
+
+    for i in range(4):
+        sh.solid((x + 14.0 + i * 20.0, ty - 38.0), 17.0, 32.0, "RMR-ES-ENERGY",
+                 BLUE)
+        sh.rect((x + 14.0 + i * 20.0, ty - 38.0), 17.0, 32.0, "RMR-ES-ENERGY",
+                INK)
+        sh.line((x + 14.0 + i * 20.0, ty - 22.0),
+                (x + 31.0 + i * 20.0, ty - 22.0), "RMR-ES-ENERGY", SAND)
+    sh.text((x + 14.0, ty - 44.0), "%.0f kWp  |  {:,} kWh/yr".format(int(yield_))
+            % kw, 2.2, "RMR-NUMBER", "RMR-ES-ENERGY", SAND)
+    sh.text((x + 14.0, ty - 50.0), "capital {:,}  |  saves {:,}/yr"
+            .format(int(cost), int(saved)), 1.9, "RMR-BODY", "RMR-ES-ENERGY", TEAL)
+    sh.text((x + 14.0, ty - 56.0), "payback %.1f years" % payback, 2.4,
+            "RMR-NUMBER", "RMR-ES-ENERGY", TERRA)
+    sh.text((x + 14.0, ty - 62.0), "LZC table: cost {:,}/kWp, 190 kWh/m2"
+            .format(int(float(pv[2]))), 1.7, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+
+    # water: per person per day against the office benchmark
+    litres = 4 * 4.0 + 4 * 2.0 + 1 * 32.0 + 2 * 6.0
+    office = [b for b in ES_BENCH if b[0] == "OFFICE"][0]
+    sh.text((x + 120.0, ty - 6.0), "WATER", 2.2, "RMR-HEAD", "RMR-ES-WATER",
+            BLUE)
+    sh.text((x + 120.0, ty - 14.0), "%.1f l/person/day" % litres, 3.6,
+            "RMR-NUMBER", "RMR-ES-WATER", SAND)
+    sh.text((x + 120.0, ty - 21.0), "benchmark %.0f" % float(office[2]), 1.8,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    bw = 96.0
+    sh.solid((x + 122.0, ty - 32.0), bw, 5.0, "RMR-ES-WATER", SAND)
+    sh.solid((x + 122.0, ty - 32.0), bw * min(1.0, litres / 90.0), 5.0,
+             "RMR-ES-WATER", TERRA if litres > float(office[2]) else TEAL)
+    sh.rect((x + 122.0, ty - 32.0), bw, 5.0, "RMR-ES-WATER", SAND)
+    sh.text((x + 122.0, ty - 40.0), "4 WC  4 basin  1 shower  2 kitchen",
+            1.6, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+
+    rows = [[r[0][:9], "%.1f" % float(r[2])] for r in ES_BENCH[:5]]
+    _table(sh, x + 120.0, ty - 74.0, ("USE", "L/DAY"), (54.0, 30.0), rows,
+           text=1.6)
+    return ty
+
+
+def draw_es_water(sh):
+    x, y, w, h = 280.0, 242.0, 250.0, 144.0
+    ty = _panel(sh, x, y, w, h,
+                "WATER FIXTURES AND BENCHMARKS  |  RMR-WATER")
+
+    counts = {"WC": 4, "BASIN": 4, "SHOWER": 1, "KITCHEN": 2, "URINAL": 0,
+              "BATH": 0}
+    rows, litres = [], 0.0
+    for spec in ES_WATER:
+        n = counts[spec[0]]
+        use = n * float(spec[2])
+        litres += use
+        rows.append([spec[0], "%d x %.0f" % (n, float(spec[2])),
+                     "%.0f" % use])
+    _table(sh, x + 12.0, ty - 4.0, ("FIXTURE", "USES", "LITRES"),
+           (40.0, 38.0, 26.0), rows, text=1.8)
+
+    office = [b for b in ES_BENCH if b[0] == "OFFICE"][0][2]
+    sh.text((x + 12.0, ty - 60.0), "BENCHMARK COMPARISON", 1.9, "RMR-HEAD",
+            "RMR-ES-WATER", TEAL)
+    for i, spec in enumerate(ES_BENCH):
+        v = float(spec[2])
+        sh.text((x + 12.0, ty - 68.0 - i * 6.0), spec[0][:11], 1.7, "RMR-LABEL",
+                "RMR-A-TEXT", SAND)
+        sh.solid((x + 66.0, ty - 69.0 - i * 6.0), min(60.0, v * 0.28), 3.4,
+                 "RMR-ES-WATER", BLUE if v <= float(office) else SAND)
+        sh.text((x + 130.0, ty - 68.0 - i * 6.0), "%.0f" % v, 1.7,
+                "RMR-NUMBER", "RMR-A-TEXT", SLATE)
+    sh.text((x + 12.0, y + 9.0), "%.1f l/person/day against %.0f for an office"
+            % (litres, float(office)), 1.9, "RMR-NUMBER", "RMR-ES-WATER", TERRA)
+    return ty
+
+
+def draw_es_daylight(sh):
+    x, y, w, h = 540.0, 242.0, 276.0, 144.0
+    ty = _panel(sh, x, y, w, h,
+                "DAYLIGHT AND OVERHEATING  |  RMR-DAYLIGHT / RMR-OVERHEAT")
+
+    glass_w, glass_h, tau, theta, m = 3.0, 1.5, 0.70, 60.0, 0.5
+    rw, rd = 6.0, 6.0
+    df = (glass_w * glass_h * tau * theta * m) / (rw * rd * 2.0)
+    target = [d for d in ES_DAYLIGHT if d[0] == "OFFICE"][0][3]
+
+    # plan
+    px, py, pw, ph = x + 14.0, ty - 40.0, 70.0, 34.0
+    sh.rect((px, py), pw, ph, "RMR-ES-DAYLIGHT", SAND)
+    sh.line((px, py), (px + pw, py), "RMR-ES-DAYLIGHT", TEAL)
+    sh.line((px, py), (px + pw, py), "RMR-ES-DAYLIGHT", TEAL)
+    sh.solid((px + 10.0, py), pw - 20.0, 2.4, "RMR-ES-DAYLIGHT", GOLD)
+    for i in range(4):
+        sh.line((px + 4.0 + i * 18.0, py + ph), (px + 4.0 + i * 18.0, py + 6.0),
+                "RMR-ES-DAYLIGHT", SAND)
+    sh.text((px, py + ph + 2.0), "6.0 x 6.0 m  |  4.5 sq m glass", 1.6,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+
+    sh.text((x + 96.0, ty - 12.0), "%.2f per cent DF" % df, 4.2, "RMR-NUMBER",
+            "RMR-ES-DAYLIGHT", GOLD)
+    sh.text((x + 96.0, ty - 20.0), "target %.1f  |  BRE average" % target, 1.8,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 96.0, ty - 27.0), "A x tau x theta x M / surface", 1.7,
+            "RMR-BODY", "RMR-ES-DAYLIGHT", SLATE)
+    sh.text((x + 96.0, ty - 33.0), "3.0 x 1.5 x 0.70 x 60 x 0.5 / 72", 1.7,
+            "RMR-BODY", "RMR-ES-DAYLIGHT", SAND)
+
+    # overheating bar
+    sh.text((x + 14.0, y + 56.0), "OVERHEATING  |  27.5 C peak", 1.9,
+            "RMR-HEAD", "RMR-ES-DAYLIGHT", TERRA)
+    bw = 100.0
+    sh.solid((x + 14.0, y + 46.0), bw, 6.0, "RMR-ES-DAYLIGHT", SAND)
+    sh.solid((x + 14.0, y + 46.0), bw * 0.5, 6.0, "RMR-ES-DAYLIGHT", TERRA)
+    sh.rect((x + 14.0, y + 46.0), bw, 6.0, "RMR-ES-DAYLIGHT", SAND)
+    sh.text((x + 120.0, y + 46.0), "12 h above 26 C  |  REVIEW", 1.8,
+            "RMR-BODY", "RMR-ES-DAYLIGHT", TERRA)
+    sh.text((x + 14.0, y + 38.0), "TM52 limit is 24 hours, TM59 is 26 C at night",
+            1.6, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 14.0, y + 30.0), "Overheat thresholds and daylight targets both",
+            1.6, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 14.0, y + 26.0), "come from their own editable tables.", 1.6,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_es_carbon(sh):
+    x, y, w, h = 20.0, 74.0, 286.0, 158.0
+    ty = _panel(sh, x, y, w, h,
+                "CARBON AND EMBODIED CARBON  |  RMR-CARBON / RMR-EMBODIED")
+
+    elec = [c for c in ES_CARRIERS if c[0] == "ELEC"][0]
+    gas = [c for c in ES_CARRIERS if c[0] == "GAS"][0]
+    grid, gas_kwh, area = 140000.0, 100000.0, 1200.0
+    co2_e = grid * float(elec[4])
+    co2_g = gas_kwh * float(gas[4])
+    total = co2_e + co2_g
+
+    sh.text((x + 12.0, ty - 6.0), "OPERATIONAL", 2.0, "RMR-HEAD", "RMR-ES-CARBON",
+            TEAL)
+    sh.text((x + 12.0, ty - 16.0), "{:,.1f}".format(total / area), 5.0,
+            "RMR-NUMBER", "RMR-ES-CARBON", SAND)
+    sh.text((x + 96.0, ty - 14.0), "kgCO2/m2/yr", 2.2, "RMR-NOTE",
+            "RMR-A-TEXT", SLATE)
+    sh.text((x + 12.0, ty - 23.0), "grid {:,} kWh at {:.3f}".format(int(grid), float(elec[4])),
+            1.8, "RMR-BODY", "RMR-A-TEXT", SAND)
+    sh.text((x + 12.0, ty - 28.0), "gas  {:,} kWh at {:.3f}".format(int(gas_kwh), float(gas[4])),
+            1.8, "RMR-BODY", "RMR-A-TEXT", SAND)
+    bw = 110.0
+    sh.solid((x + 12.0, ty - 38.0), bw * (co2_e / total), 7.0, "RMR-ES-CARBON",
+             SLATE)
+    sh.solid((x + 12.0 + bw * (co2_e / total), ty - 38.0), bw * (co2_g / total),
+             7.0, "RMR-ES-CARBON", GOLD)
+    sh.rect((x + 12.0, ty - 38.0), bw, 7.0, "RMR-ES-CARBON", SAND)
+    sh.text((x + 12.0, ty - 44.0), "electricity 62 per cent  |  gas 38 per cent",
+            1.6, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+
+    mass = {"STEEL": 45.0, "CONCRETE": 480.0, "TIMBER": 12.0}
+    factors = {r[0]: float(r[1]) for r in ES_CARBON}
+    emb = sum(kg * factors[mat] for mat, kg in mass.items())
+    emb += 0.024 * 2500 * factors["GLASS"]
+    sh.text((x + 12.0, y + 62.0), "EMBODIED A1-A3", 2.0, "RMR-HEAD",
+            "RMR-ES-CARBON", TERRA)
+    sh.text((x + 12.0, y + 48.0), "%.1f kgCO2/m2" % emb, 4.4, "RMR-NUMBER",
+            "RMR-ES-CARBON", SAND)
+    rows = [["STEEL", "45", "%.2f" % factors["STEEL"]],
+            ["CONCRETE", "480", "%.2f" % factors["CONCRETE"]],
+            ["TIMBER", "12", "%.2f" % factors["TIMBER"]],
+            ["GLASS", "24", "%.2f" % factors["GLASS"]]]
+    _table(sh, x + 12.0, y + 42.0, ("MAT", "KG/M2", "FACTOR"),
+           (36.0, 30.0, 30.0), rows, text=1.7)
+    sh.text((x + 120.0, y + 40.0), "{:,.0f} kgCO2".format(emb * area), 2.4,
+            "RMR-NUMBER", "RMR-ES-CARBON", TEAL)
+    sh.text((x + 120.0, y + 33.0), "for 1,200 sq m", 1.7, "RMR-NOTE",
+            "RMR-A-TEXT", SLATE)
+    sh.text((x + 120.0, y + 24.0), "Timber at 0.23 kgCO2/kg", 1.6, "RMR-NOTE",
+            "RMR-A-TEXT", SLATE)
+    sh.text((x + 120.0, y + 20.0), "is the low carbon choice", 1.6, "RMR-NOTE",
+            "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_es_report(sh):
+    x, y, w, h = 316.0, 74.0, 240.0, 158.0
+    ty = _panel(sh, x, y, w, h,
+                "SUSTAINABILITY REPORT  |  RMR-ESREPORT")
+
+    sh.rect((x + 12.0, y + 12.0), 150.0, 100.0, "RMR-A-FRAME", SAND)
+    sh.solid((x + 12.0, y + 106.0), 150.0, 6.0, "RMR-ES-FABRIC", TERRA)
+    lines = [("RooMNRooF", 9.0, "RMR-TITLE", TERRA),
+             ("ENERGY AND", 4.0, "RMR-HEAD", SAND),
+             ("SUSTAINABILITY", 4.0, "RMR-HEAD", SAND),
+             ("REPORT", 4.0, "RMR-HEAD", SAND)]
+    yy = y + 98.0
+    for text, size, style, rgb in lines:
+        sh.text((x + 16.0, yy), text, size, style, "RMR-ES-FABRIC", rgb)
+        yy -= size + 3.0
+    sh.text((x + 16.0, y + 56.0), "FABRIC TARGETS", 2.0, "RMR-HEAD",
+            "RMR-ES-FABRIC", TEAL)
+    for i, spec in enumerate(ES_FABRIC[:5]):
+        sh.text((x + 16.0, y + 50.0 - i * 4.6),
+                "%-8s %.2f / %.2f" % (spec[0], float(spec[1]), float(spec[2])),
+                1.6, "RMR-BODY", "RMR-ES-FABRIC", SAND)
+    sh.text((x + 16.0, y + 18.0), "RESULTS THIS SESSION", 1.7, "RMR-HEAD",
+            "RMR-ES-FABRIC", SLATE)
+
+    rows = [["FABRIC", "WALL", "FAIL"],
+            ["BRIDGE", "%.2f W/K" % (12 * 0.05 + 8 * 0.04 + 4 * 0.10), "RECORDED"],
+            ["ENERGY", "72.5", "GAS"],
+            ["CARBON", "37.8", "kgCO2"],
+            ["WATER", "68.0", "REVIEW"],
+            ["DAYLIGHT", "1.31", "REVIEW"],
+            ["OVERHEAT", "27.5", "REVIEW"],
+            ["PV", "19000", "kWh"]]
+    _table(sh, x + 150.0, ty - 4.0, ("CHECK", "VALUE", "VERDICT"),
+           (30.0, 28.0, 26.0), rows, text=1.5)
+    return ty
+
+
+def draw_es_lzc(sh):
+    x, y, w, h = 576.0, 74.0, 240.0, 158.0
+    ty = _panel(sh, x, y, w, h, "LOW CARBON OPTIONS  |  RMR-LZC")
+
+    rows = [[r[0][:9], "{:,}".format(int(r[2])), str(int(r[3])),
+             "%.3f" % float(r[4])] for r in ES_LZC]
+    _table(sh, x + 10.0, ty - 4.0, ("OPTION", "COST", "kWh", "CO2/kWh"),
+           (44.0, 26.0, 22.0, 30.0), rows, text=1.7)
+
+    # payback comparison at a common 20 unit installation
+    yy = ty - 12.0 - 6 * 7.6 - 8.0
+    sh.text((x + 12.0, yy), "PAYBACK AT 20 UNITS", 1.9, "RMR-HEAD",
+            "RMR-ES-ENERGY", TERRA)
+    yy -= 8.0
+    elec = [c for c in ES_CARRIERS if c[0] == "ELEC"][0]
+    for spec in ES_LZC[:5]:
+        cost = 20.0 * float(spec[2])
+        saving = 20.0 * float(spec[3]) * float(elec[3])
+        pb = cost / saving if saving else 0.0
+        w_bar = min(60.0, pb * 2.2)
+        sh.text((x + 12.0, yy), spec[0][:9], 1.7, "RMR-LABEL", "RMR-A-TEXT",
+                INK)
+        sh.solid((x + 62.0, yy - 0.6), w_bar, 3.4, "RMR-ES-ENERGY", TEAL)
+        sh.text((x + 128.0, yy), "%.1f yr" % pb, 1.7, "RMR-NUMBER",
+                "RMR-A-TEXT", SLATE)
+        yy -= 5.4
+    sh.text((x + 12.0, y + 8.0),
+            "Saving uses the electricity price from *RMR-ENERGY-CARRIERS*", 1.5,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def build_energy():
+    global SHEET_TITLE, SHEET_SUBTITLE, SHEET_NOTE
+    SHEET_TITLE = "ENERGY AND SUSTAINABILITY SHEET"
+    SHEET_SUBTITLE = ("PART L FABRIC TARGETS, U VALUES, THERMAL BRIDGES, ENERGY AND "
+                      "CARBON, RENEWABLES,\nWATER, DAYLIGHT, OVERHEATING, EMBODIED CARBON "
+                      "AND THE SUSTAINABILITY REPORT")
+    SHEET_NOTE = ("The 14.0 suite: the performance case for the design, measured against "
+                  "targets and\nbenchmarks that stay editable in the LISP.")
+    doc = build_document()
+    sh = Sheet(doc)
+    draw_frame(sh)
+    draw_header(sh)
+    draw_es_fabric(sh)
+    draw_es_bridges(sh)
+    draw_es_energy(sh)
+    draw_es_pv(sh)
+    draw_es_water(sh)
+    draw_es_daylight(sh)
+    draw_es_carbon(sh)
+    draw_es_report(sh)
+    draw_es_lzc(sh)
+    draw_title_block(sh)
+    return doc
+
+
+# --------------------------------------------------------------------------- #
 # 7. assemble, save, render
 # --------------------------------------------------------------------------- #
 def build():
@@ -4870,6 +5347,21 @@ def main():
           % (len(DATA["fac_assets"]), len(DATA["fac_tasks"]),
              len(DATA["fac_grades"]), len(DATA["fac_compliance"]),
              len(DATA["fac_space"])))
+
+    energy = build_energy()
+    es_path = os.path.join(OUT_DIR, "RooMNRooF_PRO_Energy_Sustainability_Suite.dxf")
+    energy.saveas(es_path)
+    print("DXF  :", es_path, os.path.getsize(es_path), "bytes")
+    try:
+        print("PNG  :", render_png(energy, os.path.join(
+            OUT_DIR, "RooMNRooF_PRO_Energy_Sustainability_Suite.png"), dpi=150))
+    except Exception as exc:
+        print("Energy PNG render skipped:", exc)
+    print("fabric: %d | bridges: %d | carriers: %d | lzc: %d | water: %d | "
+          "daylight: %d | carbon: %d"
+          % (len(DATA["es_fabric"]), len(DATA["es_bridges"]),
+             len(DATA["es_carriers"]), len(DATA["es_lzc"]), len(DATA["es_water"]),
+             len(DATA["es_daylight"]), len(DATA["es_carbon"])))
     return 0
 
 

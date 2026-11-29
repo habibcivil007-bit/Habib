@@ -1,4 +1,4 @@
-# RooMNRooF PRO 2D AutoCAD Standard — 13.0 FACILITY MANAGEMENT SUITE
+# RooMNRooF PRO 2D AutoCAD Standard — 14.0 ENERGY AND SUSTAINABILITY SUITE
 
 `RooMNRooF_Master.lsp` is a professional, metric AutoLISP generator for a modern
 consultant 2D CAD standard. It creates a consistent visual system rather than only a
@@ -52,9 +52,16 @@ week PPM planner, work orders with priority and response times, condition
 grading 1 to 5, lifecycle replacement forecasts with a five year budget,
 space standard and occupancy checks, room data sheets, a statutory compliance
 register with real next-due month arithmetic, inspection stamps and a session
-report, all drawn on a new **FACILITY** layer group `RMR-FM-`).
+report, all drawn on a new **FACILITY** layer group `RMR-FM-`) plus the
+14.0 energy and sustainability suite (a Part L fabric check against target and
+limiting U values, a fabric U value schedule, a thermal bridge summary, an
+energy demand and operational rating, an operational carbon footprint,
+photovoltaic and low carbon option appraisals with payback, a water
+consumption check against benchmarks, a BRE average daylight factor, an
+overheating check, an embodied carbon estimate and a sustainability report,
+all on a new **SUSTAINABILITY** layer group `RMR-ES-`).
 
-Version string inside the LISP: `*RMR-VERSION* = "13.0 FACILITY MANAGEMENT SUITE"`.
+Version string inside the LISP: `*RMR-VERSION* = "14.0 ENERGY AND SUSTAINABILITY SUITE"`.
 
 ## Package contents
 
@@ -85,6 +92,8 @@ Version string inside the LISP: `*RMR-VERSION* = "13.0 FACILITY MANAGEMENT SUITE
 | `preview/RooMNRooF_PRO_Detailing_Suite.png` | Rendered construction detailing sheet. |
 | `preview/RooMNRooF_PRO_Facility_Management_Suite.dxf` | A1 sheet showing the 13.0 facility suite: asset tags and a register, a 52 week PPM planner with the visits marked, a compliance table with an inspection stamp, a maintenance card beside a work order card, the five condition grades with the action each one triggers, a lifecycle table with a five year budget chart, a room data sheet beside a space standard check, an occupancy and utilisation panel with the space budget, and six asset labels with the CSV column set. |
 | `preview/RooMNRooF_PRO_Facility_Management_Suite.png` | Rendered facility management sheet. |
+| `preview/RooMNRooF_PRO_Energy_Sustainability_Suite.dxf` | A1 sheet showing the 14.0 energy suite: an external wall section reduced to its U value and verdict, the U value schedule, a thermal bridge table with a junction diagram and its total W/K, energy demand with the operational rating ladder, photovoltaic array with payback, a water fixture table against the benchmarks, daylight factor and overheating panels, operational and embodied carbon, the sustainability report cover and a low carbon payback comparison. |
+| `preview/RooMNRooF_PRO_Energy_Sustainability_Suite.png` | Rendered energy and sustainability sheet. |
 | `tools/rmr_lint.py` | Standalone static checker that validates the LISP structure before delivery. |
 | `tools/make_preview_dxf.py` | Regenerates the preview DXF/PNGs directly from the LISP data tables (needs `ezdxf`, `matplotlib`). |
 | `tools/check_preview_sheets.py` | Layout audit for the generated sheets: text outside the frame and copy that would overprint other copy. |
@@ -104,7 +113,7 @@ inside AutoCAD by loading the LISP and running `RMR-SAVE-TEMPLATE`.
 additionally refreshes the RMR-owned text styles to the PRO font stack; set
 `*RMR-FORCE-STYLE-REFRESH*` to `T` to force the same refresh from `RMR-MASTER`.
 
-## Command reference (153 commands)
+## Command reference (165 commands)
 
 ### Setup, palette and templates
 | Command | What it does |
@@ -294,6 +303,22 @@ additionally refreshes the RMR-owned text styles to the PRO font stack; set
 | `RMR-ACOUSTIC` | Acoustic rating markers on partitions from `*RMR-ACOUSTIC-SPECS*`, with an optional ratings table, on the new `RMR-A-ACOUSTIC` layer. |
 | `RMR-CHECKDETAIL` | Detail compliance check: counts the detail markers, compares the library against what is tagged, confirms the scale and the title block, and writes an optional report with a PASS / REVIEW verdict. |
 
+### Energy and sustainability suite (new in 14.0)
+| Command | What it does |
+| --- | --- |
+| `RMR-FABRIC` | Part L fabric check for one element. It takes the U value of the matching build-up from the lambda map, compares it with the target and limiting values in `*RMR-FABRIC-TARGETS*` and reports `PASS`, `TARGET EXCEEDED` or `FAIL` with a bar against the limit. |
+| `RMR-UVALUES` | Fabric U value schedule: every build-up type in `*RMR-BUILDUP-SPECS*` with its U value, target, limiting value and verdict, as a documentation table. |
+| `RMR-THERMBRIDGE` | Thermal bridge summary. Enter the number of junctions of each type, and it totals the heat loss coefficient in W/K using the psi values in `*RMR-THERMAL-BRIDGES*`, then re-adds the same counts with `RMR:PsiSum` as a cross check. |
+| `RMR-ENERGYDEMAND` | Energy demand from area, occupancy and operating hours, priced and carbon-rated from `*RMR-ENERGY-CARRIERS*`, with an operational rating band from A to E. |
+| `RMR-CARBON` | Operational carbon footprint: electricity and gas consumption against the carrier carbon factors, in kgCO2 per year and per square metre. |
+| `RMR-PV` | Photovoltaic appraisal: kWp to annual yield, capital cost, annual saving at the electricity price and simple payback, with the array drawn. |
+| `RMR-WATER` | Water consumption per person per day, built from the fixture table and compared with the benchmark for the building use, with a `PASS` / `REVIEW` verdict. |
+| `RMR-DAYLIGHT` | BRE average daylight factor from the glazing area, transmittance, angle of visible sky and maintenance factor, against the target for the room use. |
+| `RMR-OVERHEAT` | Overheating check: peak operative temperature and hours above 26 °C against the threshold for the space use, with a bar against the 24 hour limit. |
+| `RMR-LZC` | Low carbon technology appraisal from `*RMR-LZC-SPECS*`: installed capacity to annual output, capital, carbon saved and unit cost. |
+| `RMR-EMBODIED` | Embodied carbon, A1 to A3: steel, concrete and timber mass per square metre plus a glazed area, against the material factors in `*RMR-CARBON-SPECS*`. |
+| `RMR-ESREPORT` | Sustainability report for the session: every fabric target, every check run, and the editable-table note, written to a text file. |
+
 ### Facility management suite (new in 13.0)
 | Command | What it does |
 | --- | --- |
@@ -411,6 +436,19 @@ All visual data lives in plain editable tables near the top of the LISP:
 - `*RMR-CONDITION-GRADES*` — `(Grade Label Action ColourKey)`, grades 1 to 5
 - `*RMR-COMPLIANCE-ITEMS*` — `(Item Regulation IntervalMonths Owner)`, 8 items
 - `*RMR-SPACE-STANDARDS*` — `(Key Use Min_m2 Target_m2 Note)`, 7 uses
+- `*RMR-FABRIC-TARGETS*` — `(Element Target_U Max_U Note)`, 6 elements. The
+  target is the notional building value and `Max_U` the Part L limiting value
+- `*RMR-THERMAL-BRIDGES*` — `(Type Psi_WmK Note)`, 6 junction types
+- `*RMR-ENERGY-CARRIERS*` — `(Key Fuel Unit PricePerKWh kgCO2PerKWh Note)`,
+  6 fuels with the current price and carbon factor
+- `*RMR-LZC-SPECS*` — `(Key Name UnitCost kWhPerM2PerYear CO2Saved Note)`,
+  6 low carbon technologies
+- `*RMR-WATER-FIXTURES*` — `(Key Name LitresPerUse FlowRate Note)`, 6 fixtures
+- `*RMR-WATER-BENCHMARKS*` — `(Key Use LitresPerPersonPerDay Note)`, 6 uses
+- `*RMR-DAYLIGHT-TARGETS*` — `(Key Use MinFactor TargetFactor Note)`, 6 uses
+- `*RMR-OVERHEAT-LIMITS*` — `(Key Threshold_C Note)`, 4 uses
+- `*RMR-CARBON-SPECS*` — `(Material kgCO2PerKg Density_kgm3 Note)`,
+  10 materials
 
 Groups currently shipped: **Control, Main Theme, Furniture, Structural, Plumbing,
 Services, Annotation, Presentation**. Version 4.0 adds `RMR-A-MATCH` (match / break / cut
@@ -420,8 +458,10 @@ Version 11.0 adds the whole **Services** group — `RMR-E-DUCT`, `RMR-E-GRILLE`,
 `RMR-E-DATA` and `RMR-E-SPRINK` — so every MEP discipline has its own
 true-colour layer. Version 12.0 adds `RMR-A-FIRE` and `RMR-A-ACOUSTIC` to the
 annotation group, and version 13.0 adds the whole **Facility** group —
-`RMR-FM-ASSET`, `RMR-FM-MAINT`, `RMR-FM-ROOM` and `RMR-FM-ROUTE`. Add a row
-(or a whole new group) and every generator,
+`RMR-FM-ASSET`, `RMR-FM-MAINT`, `RMR-FM-ROOM` and `RMR-FM-ROUTE`, and
+version 14.0 adds the **Sustainability** group — `RMR-ES-FABRIC`,
+`RMR-ES-ENERGY`, `RMR-ES-CARBON`, `RMR-ES-WATER` and `RMR-ES-DAYLIGHT`. Add a
+row (or a whole new group) and every generator,
 legend, layer-group command and the preview tool pick it up automatically. For
 non-LISP workflows use `RMR-EXPORT-PALETTE` / `RMR-IMPORT-PALETTE` (CSV round-trip).
 
@@ -504,6 +544,12 @@ RMR-CONDITION  RMR-LIFECYCLE         ; how it is now, when it needs replacing
 RMR-SPACESTD  RMR-ROOMDATA           ; is the space right, what is in the room
 RMR-OCCUPANCY  RMR-COMPLIANCE        ; utilisation, then the statutory register
 RMR-INSPECT  RMR-FMREPORT            ; stamp the visit, report the month
+RMR-FABRIC  RMR-UVALUES              ; is the fabric good enough
+RMR-THERMBRIDGE  RMR-ENERGYDEMAND    ; where the heat leaks, what it costs
+RMR-CARBON  RMR-EMBODIED             ; running carbon, then built-in carbon
+RMR-PV  RMR-LZC                      ; what a renewable would give back
+RMR-WATER  RMR-DAYLIGHT              ; litres and daylight
+RMR-OVERHEAT  RMR-ESREPORT           ; comfort check, then the report
 RMR-TRANSMITTAL      ; issue record for the set
 RMR-BACKUP           ; timestamped safety copy
 RMR-SAVE-TEMPLATE    ; freeze as .DWT
@@ -512,7 +558,7 @@ RMR-SAVE-TEMPLATE    ; freeze as .DWT
 ## Preview sheet and QA tooling
 
 `tools/make_preview_dxf.py` parses the LISP data tables (it never hard-codes palette
-values) and rebuilds eleven A1 sheets: the standard sheet (below) and
+values) and rebuilds twelve A1 sheets: the standard sheet (below) and
 `RooMNRooF_PRO_Studio_Suite.dxf`, which previews the 4.0 studio suite — layout and
 viewport setup, the branded `RMR-TITLEBLOCK`, section / elevation / match / break /
 cloud markers, the `RMR-SYM-*` symbol gallery, a door schedule and the project-data
@@ -561,7 +607,14 @@ verdict, and `RooMNRooF_PRO_Facility_Management_Suite.dxf`, which previews the
 table with an inspection stamp, a maintenance card beside a work order card,
 the condition grades, a lifecycle table with a five year budget chart, a room
 data sheet beside a space standard check, an occupancy panel with the space
-budget and six asset labels. The standard sheet contains: sample 1:50 apartment plan with walls,
+budget and six asset labels, and
+`RooMNRooF_PRO_Energy_Sustainability_Suite.dxf`, which previews the 14.0
+energy suite: an external wall section with its U value and verdict, the U
+value schedule, a thermal bridge table with a junction diagram, energy demand
+and the rating ladder, a photovoltaic array with payback, water use against
+the benchmarks, daylight and overheating panels, operational and embodied
+carbon, the sustainability report cover and a low carbon payback comparison.
+The standard sheet contains: sample 1:50 apartment plan with walls,
 doors, glass, columns, furniture, plumbing, grid bubbles, room tags, dimensions,
 keynotes, level datum, section marker, north arrow, scale bar, area schedule,
 revision table, layer palette legend, text-style samples, symbol gallery, the
@@ -575,14 +628,14 @@ python -m venv .venv-rmr && .venv-rmr/bin/pip install ezdxf matplotlib
 
 `tools/check_preview_sheets.py` reads the generated DXFs back and reports copy that
 runs outside the sheet frame and text boxes that would print on top of each other.
-Current state across the eleven sheets: **0 problems** (2,764 text entities and
-2,390 geometry entities checked).
+Current state across the twelve sheets: **0 problems** (3,085 text entities and
+2,670 geometry entities checked).
 
 `tools/rmr_lint.py` statically checks the LISP before every delivery (string
 termination, parenthesis balance, defun argument/local hygiene, duplicate defuns,
 undeclared `setq`, unknown function calls, quoted-symbol references and unset global
-variables). Current state: **PASS**, 0 findings (520,168 bytes / 12,485 lines, 345 defuns,
-153 commands).
+variables). Current state: **PASS**, 0 findings (562,807 bytes / 13,404 lines, 373 defuns,
+165 commands).
 
 ```bash
 python3 autocad/tools/rmr_lint.py autocad/RooMNRooF_Master.lsp
@@ -654,6 +707,23 @@ python3 autocad/tools/rmr_lint.py autocad/RooMNRooF_Master.lsp
 - `RMR-SETOUT` divides the picked coordinates by the units-per-metre factor,
   so it reports metres in a metric drawing and the same numbers scaled in a
   millimetre drawing. Give it `0.001` for a millimetre drawing.
+- `RMR-ENERGYDEMAND` is a benchmark model, not a building simulation:
+  45 kWh/m² plus 0.55 kWh per weekly operating hour, multiplied by the floor
+  area. Use it to compare options, not to demonstrate compliance — a Part L
+  submission needs the notional building model from an approved tool.
+- `RMR-DAYLIGHT` is the BRE *average* daylight factor for a simple rectangular
+  room with a vertical window. It does not model obstructions, splayed
+  reveals, rooflights or the no-sky line, so treat it as a first check.
+- `RMR-OVERHEAT` compares an entered peak temperature and an entered hour
+  count against the threshold. It does not run a summer simulation, so both
+  figures have to come from a dynamic model or from monitoring.
+- `RMR-THERMBRIDGE` applies the psi values in the table to the counts you
+  enter. A certified detail with a published psi value should always be
+  preferred to the generic value, and the table is there to be edited.
+- `RMR-FABRIC` and `RMR-UVALUES` read the lambda map in `RMR:BuildupLambda`,
+  because build-up layer names are drawing descriptions rather than material
+  names. If you add a new layer name to `*RMR-BUILDUP-SPECS*`, add it to the
+  map as well or it will fall back to a lambda of 0.500.
 - The facility registers (`*RMR-ASSET-LOG*`, `*RMR-WO-LOG*`,
   `*RMR-CONDITION-LOG*`, `*RMR-COMPLIANCE-LOG*`) live in memory for the
   session. They are not saved to the drawing, so `RMR-FMREPORT` only reports

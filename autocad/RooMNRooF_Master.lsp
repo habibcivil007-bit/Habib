@@ -310,6 +310,17 @@
 ;;;   RMR-CHANGE      Change control record with time impact
 ;;;   RMR-PROCREPORT  Procurement report for the session
 ;;;
+;;; Portfolio and briefing commands
+;;;   RMR-PORTFOLIO   Portfolio dashboard with value and committed tiles
+;;;   RMR-BRIEFCHECK  Brief compliance check with MET and REVIEW verdicts
+;;;   RMR-OPTIONS     Options appraisal with a weighted score
+;;;   RMR-RISKREG     Risk register with a five by five matrix
+;;;   RMR-STAKE       Stakeholder map with influence and interest quadrants
+;;;   RMR-STAGEPLAN   Project stage plan with a month axis and stage bars
+;;;   RMR-KPISCORECARD KPI scorecard with RAG bands
+;;;   RMR-DECISIONLOG Client decision log with a CSV export
+;;;   RMR-PORTREPORT  Portfolio and briefing report
+;;;
 ;;; Handover and aftercare commands
 ;;;   RMR-HANDOVER    Handover checklist with sign off
 ;;;   RMR-OMMANUAL    O&M manual index
@@ -468,7 +479,17 @@
    ("RMR-HO-ASBUILT"  "HANDOVER"    ( 47 116 181) "Continuous" 30 "As-built transmittals and record drawings")
    ("RMR-HO-TRAIN"    "HANDOVER"    ( 86 104 116) "Continuous" 18 "Training matrices and attendance")
 
-   ;; 12. Presentation / plotting
+   ;; 12. Portfolio and briefing
+   ("RMR-PF-BOARD"   "PORTFOLIO"  (198  93  72) "Continuous" 30 "Portfolio dashboard and project tiles")
+   ("RMR-PF-BRIEF"   "PORTFOLIO"  ( 57 137 130) "Continuous" 25 "Brief requirements and compliance verdicts")
+   ("RMR-PF-OPTION"  "PORTFOLIO"  (214 163  76) "Continuous" 25 "Options appraisal and the weighted score")
+   ("RMR-PF-RISK"    "PORTFOLIO"  (198  93  72) "Continuous" 18 "Risk register and the five by five matrix")
+   ("RMR-PF-STAKE"   "PORTFOLIO"  (150 132 190) "Continuous" 18 "Stakeholder map and influence grids")
+   ("RMR-PF-STAGE"   "PORTFOLIO"  ( 47 116 181) "Continuous" 25 "Stage plan, month axis and stage bars")
+   ("RMR-PF-KPI"     "PORTFOLIO"  ( 86 104 116) "Continuous" 18 "KPI scorecard and RAG bands")
+   ("RMR-PF-DECIDE"  "PORTFOLIO"  ( 31  82 129) "Continuous" 18 "Client decision log and its export")
+
+   ;; 13. Presentation / plotting
    ("RMR-PRES-TITLE" "PRESENTATION" (198  93  72) "Continuous" 25 "Title block and brand")
    ("RMR-PRES-KEY"   "PRESENTATION" (214 163  76) "Continuous" 18 "Keynotes and numbered tags")
    ("RMR-PRES-NORTH" "PRESENTATION" ( 57 137 130) "Continuous" 18 "North arrows and orientation")
@@ -526,7 +547,7 @@
 ;;; -----------------------------------------------------------------------------
 
 ;;; Suite version, printed by RMR-PALETTE and at load time.
-(setq *RMR-VERSION* "17.0 HANDOVER AND AFTERCARE SUITE")
+(setq *RMR-VERSION* "18.0 PORTFOLIO AND BRIEFING SUITE")
 
 ;;; Annotation scale factor applied to every PRO symbol command.
 ;;; RMR-SCALE updates it. 1.0 means the drawing is annotated at 1:100 size.
@@ -711,6 +732,7 @@
     ((= (strcase group) "SITE") "RMR-C-")
     ((= (strcase group) "PROCUREMENT") "RMR-PR-")
     ((= (strcase group) "HANDOVER") "RMR-HO-")
+    ((= (strcase group) "PORTFOLIO") "RMR-PF-")
     ((= (strcase group) "CONTROL") "RMR-00-")
     (T "RMR-")
   )
@@ -1352,6 +1374,8 @@
     ((= (strcase keyword) "PROC") "PROCUREMENT")
     ((= (strcase keyword) "HANDOVER") "HANDOVER")
     ((= (strcase keyword) "HO") "HANDOVER")
+    ((= (strcase keyword) "PORTFOLIO") "PORTFOLIO")
+    ((= (strcase keyword) "PF") "PORTFOLIO")
     ((= (strcase keyword) "ANNOTATION") "ANNOTATION")
     ((= (strcase keyword) "PRESENTATION") "PRESENTATION")
     ((= (strcase keyword) "CONTROL") "CONTROL")
@@ -1360,7 +1384,7 @@
 )
 
 (defun RMR:GroupKeywords ()
-  "Main Furniture Structural Plumbing MEP Facility Sustainability Site Procurement Handover Annotation Presentation Control"
+  "Main Furniture Structural Plumbing MEP Facility Sustainability Site Procurement Handover Portfolio Annotation Presentation Control"
 )
 
 (defun RMR:DocSafe (/ acad doc)
@@ -1792,6 +1816,9 @@
   (princ "\nProcurement: RMR-PROCREPORT")
   (princ "\nHandover: RMR-HANDOVER, RMR-OMMANUAL, RMR-DEFECT, RMR-DEFECTLOG, RMR-WARRANTY")
   (princ "\nHandover: RMR-AFTERCARE, RMR-ASBUILT, RMR-TRAINING, RMR-HANDOVERREPORT")
+  (princ "\nPortfolio: RMR-PORTFOLIO, RMR-BRIEFCHECK, RMR-OPTIONS, RMR-RISKREG")
+  (princ "\nPortfolio: RMR-STAKE, RMR-STAGEPLAN, RMR-KPISCORECARD, RMR-DECISIONLOG")
+  (princ "\nPortfolio: RMR-PORTREPORT")
   (princ)
 )
 
@@ -1827,6 +1854,7 @@
       ((= (strcase group) "SITE") "SITE")
       ((= (strcase group) "PROCUREMENT") "PROCUREMENT")
       ((= (strcase group) "HANDOVER") "HANDOVER")
+      ((= (strcase group) "PORTFOLIO") "PORTFOLIO")
       ((= (strcase group) "ANNOTATION") "ANNOTATION")
       ((= (strcase group) "PRESENTATION") "PRESENTATION")
       (T "CONTROL")
@@ -1871,7 +1899,7 @@
       (RMR:Text (RMR:PT+ base 0.0 4.0) "CONSULTANT 2D COLOUR STANDARD" 2.5 "RMR-HEAD" "RMR-A-TEXT" *RMR-BRAND-INK*)
       (RMR:Line (RMR:PT+ base 0.0 1.5) (RMR:PT+ base 260.0 1.5) "RMR-A-FRAME" *RMR-BRAND-TEAL*)
       (setq y (- y 6.0))
-      (foreach group '("CONTROL" "MAIN THEME" "FURNITURE" "STRUCTURAL" "PLUMBING" "FACILITY" "SUSTAINABILITY" "SITE" "PROCUREMENT" "HANDOVER" "ANNOTATION" "PRESENTATION")
+      (foreach group '("CONTROL" "MAIN THEME" "FURNITURE" "STRUCTURAL" "PLUMBING" "FACILITY" "SUSTAINABILITY" "SITE" "PROCUREMENT" "HANDOVER" "PORTFOLIO" "ANNOTATION" "PRESENTATION")
         (setq first T)
         (foreach spec *RMR-LAYER-SPECS*
           (if (= (strcase (nth 1 spec)) group)
@@ -3431,6 +3459,17 @@
   (princ "\n  RMR-TRAINING       Training matrix")
   (princ "\n  RMR-HANDOVERREPORT Handover and aftercare report")
   (princ "\n")
+  (princ "\n Portfolio and briefing suite")
+  (princ "\n  RMR-PORTFOLIO      Portfolio dashboard with value and committed tiles")
+  (princ "\n  RMR-BRIEFCHECK     Brief compliance check with MET and REVIEW")
+  (princ "\n  RMR-OPTIONS        Options appraisal with a weighted score")
+  (princ "\n  RMR-RISKREG        Risk register with a five by five matrix")
+  (princ "\n  RMR-STAKE          Stakeholder map with influence quadrants")
+  (princ "\n  RMR-STAGEPLAN      Project stage plan with a month axis")
+  (princ "\n  RMR-KPISCORECARD   KPI scorecard with RAG bands")
+  (princ "\n  RMR-DECISIONLOG    Client decision log with a CSV export")
+  (princ "\n  RMR-PORTREPORT     Portfolio and briefing report")
+  (princ "\n")
   (princ "\n Editable tables near the top of this file")
   (princ "\n  *RMR-LAYER-SPECS*    layer palette and group structure")
   (princ "\n  *RMR-TEXT-STYLES*    fonts, width factors and obliques")
@@ -3509,6 +3548,13 @@
   (princ "\n  *RMR-ASBUILT-SPECS*   as-built suites and sheet counts")
   (princ "\n  *RMR-TRAINING-SPECS*  training sessions and hours")
   (princ "\n  *RMR-HO-CHECK*        handover checklist items")
+  (princ "\n  *RMR-PORTFOLIO-SPECS* projects, values, spend and areas")
+  (princ "\n  *RMR-BRIEF-SPECS*     brief requirements, targets and priorities")
+  (princ "\n  *RMR-OPTION-SPECS*    options, capital cost, time and benefit")
+  (princ "\n  *RMR-RISK-SPECS*      risks with likelihood, impact and owner")
+  (princ "\n  *RMR-STAKE-SPECS*     stakeholders, influence, interest and strategy")
+  (princ "\n  *RMR-STAGE-SPECS*     stages with start and end months")
+  (princ "\n  *RMR-KPI-SPECS*       KPI targets, actuals, units and direction")
   (princ "\n")
   (princ "\n Add a personal palette by appending a layer spec:")
   (princ "\n  (\"RMR-X-ITEM\" \"MY GROUP\" (R G B) \"Continuous\" 18 \"Description\")")
@@ -9365,10 +9411,10 @@
 (defun RMR:MenuSections (/ out group names)
   ;; One menu section per suite, built from the live command list.
   (setq out '())
+  (setq out (list (list "STANDARD" "RMR-MASTER RMR-PRO-SETUP RMR-SETLAYER RMR-LAYGROUP"
+                        "RMR-LEGEND RMR-SHEET RMR-SAVE-TEMPLATE RMR-PALETTE")))
   (foreach group
-    '(("STANDARD" "RMR-MASTER RMR-PRO-SETUP RMR-SETLAYER RMR-LAYGROUP"
-       "RMR-LEGEND RMR-SHEET RMR-SAVE-TEMPLATE RMR-PALETTE")
-      ("ANNOTATE" "RMR-SCALE RMR-NORTH RMR-ROOMTAG RMR-AREA RMR-GRID"
+    '(("ANNOTATE" "RMR-SCALE RMR-NORTH RMR-ROOMTAG RMR-AREA RMR-GRID"
        "RMR-KEYNOTE RMR-DETAIL RMR-LEVEL RMR-REVISION RMR-MLEADER RMR-DIM")
       ("MARKERS" "RMR-SECTION RMR-ELEVATION RMR-MATCHLINE RMR-BREAKLINE"
        "RMR-REVCLOUD")
@@ -9411,6 +9457,9 @@
       ("HANDOVER" "RMR-HANDOVER RMR-OMMANUAL RMR-DEFECT RMR-DEFECTLOG"
        "RMR-WARRANTY RMR-AFTERCARE RMR-ASBUILT RMR-TRAINING"
        "RMR-HANDOVERREPORT")
+      ("PORTFOLIO" "RMR-PORTFOLIO RMR-BRIEFCHECK RMR-OPTIONS RMR-RISKREG"
+       "RMR-STAKE RMR-STAGEPLAN RMR-KPISCORECARD RMR-DECISIONLOG"
+       "RMR-PORTREPORT")
       ("SUSTAINABILITY" "RMR-FABRIC RMR-UVALUES RMR-THERMBRIDGE RMR-ENERGYDEMAND"
        "RMR-CARBON RMR-PV RMR-WATER RMR-DAYLIGHT RMR-OVERHEAT RMR-LZC"
        "RMR-EMBODIED RMR-ESREPORT")
@@ -9465,7 +9514,7 @@
     (progn
       (princ (strcat "\nWritten: " path))
       (princ (strcat "\n" (itoa count)
-                     " commands across 22 pull-down sections."))
+                     " commands across 24 pull-down sections."))
       (princ "\nLoad it with MENULOAD, or CUILOAD for newer builds.")
     )
     (princ "\nCould not write the menu file.")
@@ -10780,6 +10829,13 @@
   (princ)
 )
 
+
+;;; =====================================================================
+;;; PRO 18.0 PORTFOLIO AND BRIEFING SUITE
+;;; Portfolio dashboards, brief compliance, options appraisal, the risk
+;;; register, stakeholder maps, stage plans, KPI scorecards, the client
+;;; decision log and the portfolio report.
+;;; =====================================================================
 
 ;;; =====================================================================
 ;;; PRO 17.0 HANDOVER AND AFTERCARE SUITE
@@ -15943,6 +15999,751 @@
     )
   )
   (princ)
+)
+
+;;; ============================================================================
+;;; 18.0 PORTFOLIO AND BRIEFING SUITE - editable tables
+;;; ============================================================================
+
+(setq *RMR-PORTFOLIO-SPECS*
+  '(
+    ("PRJ-01" "Riverside residence"   "Stage 4" "1850000" "1240000" "1200")
+    ("PRJ-02" "Hillcrest apartments"  "Stage 3" "3400000" "980000"  "2600")
+    ("PRJ-03" "Mill Lane retrofit"    "Stage 5" "760000"  "690000"  "540")
+    ("PRJ-04" "Northgate community"   "Stage 2" "5100000" "410000"  "3800")
+    ("PRJ-05" "Station yard offices"  "Stage 6" "2250000" "2180000" "1750")
+    ("PRJ-06" "Oakfield care home"    "Stage 4" "4100000" "1650000" "3100")
+  )
+)
+
+(setq *RMR-BRIEF-SPECS*
+  '(
+    ("AREA"     "Net internal area"         "1200"    "m2"  "High"   "Brief area for the accommodation")
+    ("UNITS"    "Number of homes"           "12"      "nr"  "High"   "Mix fixed by the planning consent")
+    ("PARK"     "Parking spaces"            "14"      "nr"  "Medium" "One per home plus two visitors")
+    ("CYCLE"    "Cycle spaces"              "18"      "nr"  "Medium" "Secure, covered and lit")
+    ("DAYLIGHT" "Average daylight factor"   "2.0"     "pc"  "High"   "BRE average across the living rooms")
+    ("ENERGY"   "Space heating demand"      "25.0"    "kWh" "High"   "Per square metre per year")
+    ("BUDGET"   "Construction budget"       "1850000" "GBP" "High"   "Excluding fees and VAT")
+    ("ACCESS"   "Step free entrances"       "100"     "pc"  "High"   "Every home to have one")
+  )
+)
+
+(setq *RMR-OPTION-SPECS*
+  '(
+    ("A" "Refurbish as found"       "1240000" "34" "42" "Fastest, keeps the frame")
+    ("B" "Refurbish and extend"     "1680000" "29" "61" "Adds two homes at the rear")
+    ("C" "Demolish and rebuild"     "2150000" "25" "78" "New frame, longest programme")
+    ("D" "Refurbish, deep retrofit" "1520000" "21" "69" "Fabric first, lower running cost")
+  )
+)
+
+(setq *RMR-RISK-SPECS*
+  '(
+    ("R-01" "Ground conditions differ from the survey" "3" "4" "Engineer")
+    ("R-02" "Planning consent is delayed"              "3" "5" "Architect")
+    ("R-03" "Steel price moves before the order"       "4" "3" "QS")
+    ("R-04" "Existing frame fails the survey"          "2" "5" "Engineer")
+    ("R-05" "Utility diversion takes longer"           "3" "3" "Contractor")
+    ("R-06" "Listed building consent conditions"       "2" "4" "Architect")
+    ("R-07" "Skilled trades unavailable in the area"   "4" "2" "Contractor")
+    ("R-08" "Flood risk limits the drainage design"    "2" "3" "Civil engineer")
+  )
+)
+
+(setq *RMR-STAKE-SPECS*
+  '(
+    ("Client board"        "Payer"        "5" "4" "Monthly report, decisions in writing")
+    ("Occupants"           "End user"     "2" "5" "Consultation events and a newsletter")
+    ("Planning authority"  "Consent"      "4" "3" "Pre application and a design review")
+    ("Building control"    "Compliance"   "3" "4" "Early plan check and staged visits")
+    ("Funders"             "Finance"      "4" "3" "Quarterly drawdown and cost reports")
+    ("Neighbours"          "Affected"     "2" "4" "Notice, hoarding and a named contact")
+    ("Contractor"          "Delivery"     "3" "5" "Weekly site meeting")
+    ("Design team"         "Delivery"     "3" "5" "Design reviews at every stage")
+  )
+)
+
+(setq *RMR-STAGE-SPECS*
+  '(
+    ("0" "Strategic definition"  "2025-11" "2025-12" "2")
+    ("1" "Preparation and brief" "2026-01" "2026-03" "3")
+    ("2" "Concept design"        "2026-04" "2026-06" "3")
+    ("3" "Spatial coordination"  "2026-07" "2026-09" "3")
+    ("4" "Technical design"      "2026-10" "2026-12" "3")
+    ("5" "Manufacture"           "2027-01" "2027-04" "4")
+    ("6" "Handover"              "2027-05" "2027-06" "2")
+    ("7" "In use"                "2027-07" "2028-06" "12")
+  )
+)
+
+(setq *RMR-KPI-SPECS*
+  '(
+    ("Cost per square metre"   "1450" "1512" "GBP" "Lower"  "Against the stage 3 estimate")
+    ("Programme variance"      "0"    "14"   "days" "Lower" "Weeks lost to the planning query")
+    ("Design fees as built"    "8.0"  "8.4"  "pc"  "Lower"  "Against the fee proposal")
+    ("Daylight factor"         "2.0"  "2.1"  "pc"  "Higher" "BRE average, living rooms")
+    ("Space heating demand"    "25"   "22"   "kWh" "Lower"  "Per square metre per year")
+    ("Customer satisfaction"   "85"   "88"   "pc"  "Higher" "Post occupancy survey")
+    ("Defects at handover"     "20"   "25"   "nr"  "Lower"  "Snagging list at practical completion")
+    ("Carbon intensity"        "25"   "23"   "kg"  "Lower"  "kgCO2 per square metre per year")
+  )
+)
+
+;;; Session register for the portfolio report.
+(setq *RMR-PORT-LOG* nil)
+
+;;; ----------------------------------------------------------------------------
+;;; Helpers: variance, RAG bands, risk scores, option weighting
+;;; ----------------------------------------------------------------------------
+(defun RMR:ProjectSpec (code / spec found)
+  (foreach spec *RMR-PORTFOLIO-SPECS*
+    (if (= (strcase (nth 0 spec)) (strcase code)) (setq found spec))
+  )
+  found
+)
+
+(defun RMR:VariancePct (actual target)
+  ;; Percent variance of the actual against the target, signed.
+  (if (and target (/= target 0.0))
+    (* 100.0 (/ (- actual target) target))
+    0.0
+  )
+)
+
+(defun RMR:Rag (actual target direction / variance)
+  ;; GREEN within 5 percent, AMBER within 15, RED beyond that. A zero target
+  ;; has no percentage, so the difference is read in the actual units instead.
+  (setq variance (if (and target (/= target 0.0))
+                   (RMR:VariancePct actual target)
+                   (- actual target)
+                 )
+  )
+  (if (= (strcase direction) "HIGHER")
+    (if (>= variance -5.0)
+      (if (>= variance 0.0) "GREEN" "AMBER")
+      (if (>= variance -15.0) "AMBER" "RED")
+    )
+    (if (<= variance 5.0)
+      (if (<= variance 0.0) "GREEN" "AMBER")
+      (if (<= variance 15.0) "AMBER" "RED")
+    )
+  )
+)
+
+(defun RMR:RiskScore (likelihood impact)
+  (* likelihood impact)
+)
+
+(defun RMR:RiskBand (score)
+  (cond
+    ((>= score 15) "CRITICAL")
+    ((>= score 10) "HIGH")
+    ((>= score 5) "MEDIUM")
+    (T "LOW")
+  )
+)
+
+(defun RMR:Quadrant (influence interest)
+  ;; The usual stakeholder grid: keep satisfied, manage closely,
+  ;; monitor, and keep informed.
+  (cond
+    ((and (>= influence 4) (>= interest 4)) "MANAGE CLOSELY")
+    ((>= influence 4) "KEEP SATISFIED")
+    ((>= interest 4) "KEEP INFORMED")
+    (T "MONITOR")
+  )
+)
+
+(defun RMR:OptionScore (benefit cost cheapest / efficiency)
+  ;; Benefit carries 60 per cent, cost efficiency 40 per cent.
+  (setq efficiency (if (> cost 0.0) (* 10.0 (/ cheapest cost)) 0.0))
+  (+ (* 0.60 (float benefit)) (* 0.40 efficiency))
+)
+
+(defun RMR:MonthsBetween (from to / months)
+  ;; Inclusive month count between two YYYY-MM strings in the same century.
+  (setq months (+ (* 12 (- (atoi (substr to 1 4)) (atoi (substr from 1 4))))
+                  (- (atoi (substr to 6 2)) (atoi (substr from 6 2)))
+                  1))
+  (max months 1)
+)
+
+(defun RMR:MonthIndex (ym / months)
+  ;; Zero based month index from November 2025, the start of the programme.
+  (setq months (+ (* 12 (- (atoi (substr ym 1 4)) 2025))
+                  (- (atoi (substr ym 6 2)) 11)))
+  (max months 0)
+)
+
+(defun RMR:Cheapest (options / best spec)
+  (setq best 0.0)
+  (foreach spec options
+    (if (or (= best 0.0) (< (atof (nth 2 spec)) best))
+      (setq best (atof (nth 2 spec)))
+    )
+  )
+  best
+)
+;;; ----------------------------------------------------------------------------
+;;; 1. Portfolio dashboard
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-PORTFOLIO (/ base s rows row head colw cy total spent area rate
+                        value count dx)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq total 0.0)
+  (setq spent 0.0)
+  (setq area 0.0)
+  (foreach row *RMR-PORTFOLIO-SPECS*
+    (setq total (+ total (atof (nth 3 row))))
+    (setq spent (+ spent (atof (nth 4 row))))
+    (setq area (+ area (atof (nth 5 row))))
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 22)
+                               (nth 2 row)
+                               (RMR:Money (atof (nth 3 row)))
+                               (strcat (RMR:Num
+                                         (* 100.0 (/ (atof (nth 4 row))
+                                                     (max (atof (nth 3 row))
+                                                          1.0)))
+                                         0)
+                                       " pc")))))
+  )
+  (setq base (getpoint "\nTop-left corner of the portfolio dashboard: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "PORTFOLIO DASHBOARD  |  RMR-PORTFOLIO" (* 3.4 s)
+                "RMR-HEAD" "RMR-PF-BOARD" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                (strcat (itoa (length rows)) " projects  |  "
+                        (RMR:Num area 0) " sq m  |  "
+                        (RMR:TodayDate))
+                (* 1.9 s) "RMR-NOTE" "RMR-PF-BOARD" *RMR-BRAND-SLATE*)
+      (setq head (list "PROJECT" "NAME" "STAGE" "VALUE" "SPENT"))
+      (setq colw (list (* 24.0 s) (* 78.0 s) (* 26.0 s) (* 34.0 s)
+                       (* 22.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      ;; three headline tiles under the table
+      (setq value (* 100.0 (/ spent (max total 1.0))))
+      ;; the row widths are not even: the tiles line up with the columns
+      (setq dx (+ (nth 0 colw) (nth 1 colw) (nth 2 colw)))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 12.0 s)))
+                (strcat "TOTAL VALUE  " (RMR:Money total)) (* 2.8 s)
+                "RMR-NUMBER" "RMR-PF-BOARD" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base dx (- cy (* 12.0 s)))
+                (strcat "COMMITTED  " (RMR:Money spent)) (* 2.8 s)
+                "RMR-NUMBER" "RMR-PF-BOARD" *RMR-BRAND-TEAL*)
+      (RMR:Text (RMR:PT+ base (* 2.0 dx) (- cy (* 12.0 s)))
+                (strcat "AVERAGE  " (RMR:Money (/ total (length rows)))
+                        " per project")
+                (* 2.4 s) "RMR-NUMBER" "RMR-PF-BOARD" *RMR-BRAND-INK*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 20.0 s)))
+                (strcat (RMR:Num value 1) " per cent of the value committed  |  "
+                        (RMR:Money (/ total (max area 1.0))) " per sq m")
+                (* 1.9 s) "RMR-NOTE" "RMR-PF-BOARD" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nPortfolio: " (itoa (length rows)) " projects, "
+                     (RMR:Money total) " in total."))
+      (setq *RMR-PORT-LOG*
+        (append *RMR-PORT-LOG*
+                (list (list "PORTFOLIO" (itoa (length rows))
+                            (RMR:Money total) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 2. Brief compliance check
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-BRIEFCHECK (/ keys base s rows row head colw cy actual
+                         achieved tested failures target met)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq failures 0)
+  (setq tested 0)
+  (foreach row *RMR-BRIEF-SPECS*
+    (setq target (atof (nth 2 row)))
+    (setq actual (RMR:PromptReal
+                   (strcat (nth 1 row) " achieved in " (nth 3 row))
+                   target))
+    (setq tested (1+ tested))
+    (if (> (abs (- actual target)) 0.01) (setq failures (1+ failures)))
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 30)
+                               (strcat (RMR:Num target 2) " " (nth 3 row))
+                               (strcat (RMR:Num actual 2) " " (nth 3 row))
+                               (nth 4 row)
+                               (if (> (abs (- actual target)) 0.01)
+                                 "REVIEW" "MET")))))
+  )
+  (setq base (getpoint "\nTop-left corner of the brief check: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "BRIEF COMPLIANCE  |  RMR-BRIEFCHECK" (* 3.4 s)
+                "RMR-HEAD" "RMR-PF-BRIEF" *RMR-BRAND-TERRA*)
+      (setq head (list "REF" "REQUIREMENT" "BRIEF" "ACHIEVED" "PRIORITY"
+                       "VERDICT"))
+      (setq colw (list (* 18.0 s) (* 68.0 s) (* 20.0 s) (* 24.0 s)
+                       (* 20.0 s) (* 24.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -6.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 11.0 s)))
+                (strcat (itoa (- tested failures)) " OF " (itoa tested)
+                        " MET  |  " (itoa failures)
+                        (if (= failures 0) "  |  BRIEF SATISFIED"
+                          " TO RESOLVE WITH THE CLIENT"))
+                (* 3.0 s) "RMR-NUMBER" "RMR-PF-BRIEF"
+                (if (= failures 0) *RMR-BRAND-TEAL* *RMR-BRAND-TERRA*))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 18.0 s)))
+                "every requirement is measured against the brief value in the table"
+                (* 1.9 s) "RMR-NOTE" "RMR-PF-BRIEF" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nBrief check: " (itoa (- tested failures)) " of "
+                     (itoa tested) " met."))
+      (setq *RMR-PORT-LOG*
+        (append *RMR-PORT-LOG*
+                (list (list "BRIEF" (itoa (- tested failures))
+                            (itoa tested) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 3. Options appraisal
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-OPTIONS (/ base s rows row head colw cy cheapest score best)
+  (RMR:EnsureReady)
+  (setq cheapest (RMR:Cheapest *RMR-OPTION-SPECS*))
+  (setq rows '())
+  (foreach row *RMR-OPTION-SPECS*
+    (setq score (RMR:OptionScore (atoi (nth 3 row)) (atof (nth 2 row))
+                                 cheapest))
+    (if (or (not best) (> score best)) (setq best score))
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 26)
+                               (RMR:Money (atof (nth 2 row)))
+                               (nth 4 row) (nth 3 row)
+                               (RMR:Num score 1)))))
+  )
+  (setq base (getpoint "\nTop-left corner of the options appraisal: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "OPTIONS APPRAISAL  |  RMR-OPTIONS" (* 3.4 s)
+                "RMR-HEAD" "RMR-PF-OPTION" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                (strcat "cheapest capital cost " (RMR:Money cheapest)
+                        "  |  benefit 60 per cent, cost efficiency 40 per cent")
+                (* 1.9 s) "RMR-NOTE" "RMR-PF-OPTION" *RMR-BRAND-SLATE*)
+      (setq head (list "OPT" "SCHEME" "CAPITAL" "BENEFIT" "TIME" "SCORE"))
+      (setq colw (list (* 14.0 s) (* 62.0 s) (* 34.0 s) (* 22.0 s)
+                       (* 20.0 s) (* 20.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 5.0 s)))
+                (strcat "TOP SCORE " (RMR:Num best 1)
+                        "  |  benefit is entered out of 10, cost efficiency out of 10")
+                (* 2.4 s) "RMR-NUMBER" "RMR-PF-OPTION" *RMR-BRAND-TEAL*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 11.0 s)))
+                "the score ranks the options, it does not choose one"
+                (* 1.9 s) "RMR-NOTE" "RMR-PF-OPTION" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nOptions appraisal: " (itoa (length rows))
+                     " options from " (RMR:Money cheapest) "."))
+      (setq *RMR-PORT-LOG*
+        (append *RMR-PORT-LOG*
+                (list (list "OPTIONS" (itoa (length rows))
+                            (RMR:Money cheapest) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 4. Risk register with a matrix
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-RISKREG (/ base s rows row head colw cy score band critical
+                      mx my cell i j)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq critical 0)
+  (foreach row *RMR-RISK-SPECS*
+    (setq score (RMR:RiskScore (atoi (nth 2 row)) (atoi (nth 3 row))))
+    (setq band (RMR:RiskBand score))
+    (if (= band "CRITICAL") (setq critical (1+ critical)))
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 38)
+                               (nth 2 row) (nth 3 row) (itoa score) band))))
+  )
+  (setq base (getpoint "\nTop-left corner of the risk register: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "RISK REGISTER  |  RMR-RISKREG" (* 3.4 s) "RMR-HEAD"
+                "RMR-PF-RISK" *RMR-BRAND-TERRA*)
+      (setq head (list "REF" "RISK" "L" "I" "SCORE" "BAND"))
+      (setq colw (list (* 16.0 s) (* 90.0 s) (* 12.0 s) (* 12.0 s)
+                       (* 22.0 s) (* 26.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -6.0 s)) nil nil head colw
+                             rows nil s))
+      ;; the five by five matrix, coloured by band
+      (setq mx (car base))
+      (setq my (- cy (* 14.0 s)))
+      (setq i 0)
+      (while (< i 5)
+        (setq j 0)
+        (while (< j 5)
+          (setq cell (* (1+ i) (1+ j)))
+          (setq band (RMR:RiskBand cell))
+          (RMR:Rect (list (+ mx (* j 12.0 s)) (+ my (* i 8.0 s)))
+                    (* 11.0 s) (* 7.0 s) "RMR-PF-RISK" *RMR-BRAND-SLATE*)
+          (RMR:Solid (list (+ mx (* j 12.0 s)) (+ my (* i 8.0 s)))
+                     (* 11.0 s) (* 7.0 s) "RMR-PF-RISK"
+                     (cond ((= band "CRITICAL") *RMR-BRAND-TERRA*)
+                           ((= band "HIGH") *RMR-BRAND-GOLD*)
+                           ((= band "MEDIUM") *RMR-BRAND-TEAL*)
+                           (T *RMR-BRAND-SAND*)))
+          ;; one digit keeps the small cells legible; the table holds the score
+          (RMR:Text (list (+ mx (* j 12.0 s) 3.6 s) (+ my (* i 8.0 s) 2.2 s) 0.0)
+                    (itoa (1+ j)) (* 1.7 s) "RMR-NUMBER" "RMR-PF-RISK"
+                    *RMR-BRAND-INK*)
+          (setq j (1+ j))
+        )
+        (setq i (1+ i))
+      )
+      (RMR:Text (list mx (- my (* 4.0 s)) 0.0)
+                "IMPACT 1 TO 5 UP THE SIDE, LIKELIHOOD 1 TO 5 ACROSS"
+                (* 1.7 s) "RMR-MARK" "RMR-PF-RISK" *RMR-BRAND-SLATE*)
+      (RMR:Text (list (+ mx (* 66.0 s)) (+ my (* 6.0 s)) 0.0)
+                (strcat (itoa critical) " CRITICAL")
+                (* 3.2 s) "RMR-NUMBER" "RMR-PF-RISK" *RMR-BRAND-TERRA*)
+      (RMR:Text (list (+ mx (* 66.0 s)) (- my (* 2.0 s)) 0.0)
+                "four bands: low, medium, high and critical"
+                (* 1.7 s) "RMR-NOTE" "RMR-PF-RISK" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nRisk register: " (itoa (length rows)) " risks, "
+                     (itoa critical) " critical."))
+      (setq *RMR-PORT-LOG*
+        (append *RMR-PORT-LOG*
+                (list (list "RISK" (itoa (length rows)) (itoa critical) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 5. Stakeholder grid
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-STAKE (/ base s rows row head colw cy quadrant mx my i j)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (foreach row *RMR-STAKE-SPECS*
+    (setq quadrant (RMR:Quadrant (atoi (nth 2 row)) (atoi (nth 3 row))))
+    (setq rows (append rows
+                   (list (list (RMR:Shorten (nth 0 row) 22) (nth 1 row)
+                               (nth 2 row) (nth 3 row) quadrant))))
+  )
+  (setq base (getpoint "\nTop-left corner of the stakeholder grid: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "STAKEHOLDER MAP  |  RMR-STAKE" (* 3.4 s) "RMR-HEAD"
+                "RMR-PF-STAKE" *RMR-BRAND-TERRA*)
+      (setq head (list "STAKEHOLDER" "ROLE" "INFL" "INT" "STRATEGY"))
+      (setq colw (list (* 54.0 s) (* 40.0 s) (* 16.0 s) (* 16.0 s)
+                       (* 40.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -6.0 s)) nil nil head colw
+                             rows nil s))
+      ;; the grid itself, four quadrants
+      (setq mx (car base))
+      (setq my (- cy (* 10.0 s)))
+      (setq i 0)
+      (while (< i 2)
+        (setq j 0)
+        (while (< j 2)
+          (RMR:Rect (list (+ mx (* j 40.0 s)) (+ my (* i 22.0 s)))
+                    (* 38.0 s) (* 20.0 s) "RMR-PF-STAKE" *RMR-BRAND-SLATE*)
+          (RMR:Text (list (+ mx (* j 40.0 s) 2.0 s)
+                          (+ my (* i 22.0 s) 15.0 s) 0.0)
+                    (cond ((and (= i 1) (= j 1)) "MANAGE CLOSELY")
+                          ((and (= i 1) (= j 0)) "KEEP SATISFIED")
+                          ((and (= i 0) (= j 1)) "KEEP INFORMED")
+                          (T "MONITOR"))
+                    (* 1.7 s) "RMR-HEAD" "RMR-PF-STAKE"
+                    (cond ((and (= i 1) (= j 1)) *RMR-BRAND-TERRA*)
+                          (T *RMR-BRAND-SLATE*)))
+          (setq j (1+ j))
+        )
+        (setq i (1+ i))
+      )
+      (RMR:Text (list mx (- my (* 4.0 s)) 0.0)
+                "INFLUENCE ACROSS, INTEREST UP" (* 1.7 s) "RMR-MARK"
+                "RMR-PF-STAKE" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nStakeholder map: " (itoa (length rows))
+                     " stakeholders."))
+      (setq *RMR-PORT-LOG*
+        (append *RMR-PORT-LOG*
+                (list (list "STAKE" (itoa (length rows)) "mapped" ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 6. Project stage plan
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-STAGEPLAN (/ s rows row head colw cy start months
+                        origin ox oy axis scale i x1)
+  (RMR:EnsureReady)
+  (setq origin (getpoint "\nBottom-left of the stage plan: "))
+  (if origin
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (setq ox (car origin))
+      (setq oy (cadr origin))
+      ;; one millimetre per week by default, so the 32 month axis spans 140 mm
+      (setq scale (RMR:PromptReal "Millimetres per month" 4.4))
+      (RMR:Text (list ox (+ oy (* 132.0 s)) 0.0)
+                "STAGE PLAN  |  RMR-STAGEPLAN" (* 3.2 s) "RMR-HEAD"
+                "RMR-PF-STAGE" *RMR-BRAND-TERRA*)
+      (setq rows '())
+      (foreach row *RMR-STAGE-SPECS*
+        (setq months (RMR:MonthsBetween (nth 2 row) (nth 3 row)))
+        (setq rows (append rows
+                       (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 26)
+                                   (nth 2 row) (nth 3 row)
+                                   (itoa (fix (+ 0.5 (* months 4.345))))))))
+      )
+      (setq head (list "STAGE" "TITLE" "FROM" "TO" "WEEKS"))
+      (setq colw (list (* 16.0 s) (* 80.0 s) (* 26.0 s) (* 26.0 s)
+                       (* 22.0 s)))
+      (setq cy (RMR:DocTable (list ox (+ oy 120.0 s)) nil nil head colw
+                             rows nil s))
+      ;; the month axis runs below the table, one cell per month
+      (setq axis (- cy (* 8.0 s)))
+      (setq i 0)
+      (while (< i 32)
+        (setq x1 (+ ox (* i scale)))
+        (RMR:Line (list x1 (- axis (* 3.0 s)) 0.0)
+                  (list x1 (+ axis (* 3.0 s)) 0.0)
+                  "RMR-PF-STAGE" *RMR-BRAND-SLATE*)
+        (if (= (rem i 12) 0)
+          (RMR:Text (list x1 (+ axis (* 5.0 s)) 0.0)
+                    (itoa (+ 2025 (/ (+ 11 i) 12))) (* 1.6 s) "RMR-MARK"
+                    "RMR-PF-STAGE" *RMR-BRAND-INK*)
+        )
+        (setq i (1+ i))
+      )
+      (setq i 0)
+      (foreach row *RMR-STAGE-SPECS*
+        (setq start (RMR:MonthIndex (nth 2 row)))
+        (setq months (RMR:MonthsBetween (nth 2 row) (nth 3 row)))
+        (RMR:Solid (list (+ ox (* start scale))
+                         (- axis (* 6.0 s) (* i 3.0 s)))
+                   (* months scale) 2.0 "RMR-PF-STAGE"
+                   (if (= (rem i 2) 0) *RMR-BRAND-TERRA* *RMR-BRAND-TEAL*))
+        (setq i (1+ i))
+      )
+      (RMR:Text (list ox (- axis (* 33.0 s)) 0.0)
+                "from November 2025  |  eight stages  |  the programme runs to June 2028"
+                (* 1.7 s) "RMR-NOTE" "RMR-PF-STAGE" *RMR-BRAND-SLATE*)
+      (princ "\nStage plan: 8 stages drawn.")
+      (setq *RMR-PORT-LOG*
+        (append *RMR-PORT-LOG*
+                (list (list "STAGEPLAN" "8" "stages" ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 7. KPI scorecard
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-KPISCORECARD (/ base s rows row head colw cy reds ambers
+                          band variance)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq reds 0)
+  (setq ambers 0)
+  (foreach row *RMR-KPI-SPECS*
+    (setq variance (RMR:VariancePct (atof (nth 2 row)) (atof (nth 1 row))))
+    (setq band (RMR:Rag (atof (nth 2 row)) (atof (nth 1 row)) (nth 4 row)))
+    (if (= band "RED") (setq reds (1+ reds)))
+    (if (= band "AMBER") (setq ambers (1+ ambers)))
+    (setq rows (append rows
+                   (list (list (RMR:Shorten (nth 0 row) 30) (nth 1 row)
+                               (nth 2 row) (nth 3 row) band))))
+  )
+  (setq base (getpoint "\nTop-left corner of the KPI scorecard: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "KPI SCORECARD  |  RMR-KPISCORECARD" (* 3.4 s)
+                "RMR-HEAD" "RMR-PF-KPI" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "green within 5 per cent, amber within 15, red beyond that"
+                (* 1.9 s) "RMR-NOTE" "RMR-PF-KPI" *RMR-BRAND-SLATE*)
+      (setq head (list "KPI" "TARGET" "ACTUAL" "UNIT" "BAND"))
+      (setq colw (list (* 86.0 s) (* 26.0 s) (* 26.0 s) (* 22.0 s)
+                       (* 24.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 9.0 s)))
+                (strcat (itoa (- (length rows) reds ambers)) " GREEN  |  "
+                        (itoa ambers) " AMBER  |  " (itoa reds) " RED")
+                (* 3.0 s) "RMR-NUMBER" "RMR-PF-KPI"
+                (if (> reds 0) *RMR-BRAND-TERRA* *RMR-BRAND-TEAL*))
+      (princ (strcat "\nKPI scorecard: " (itoa (length rows)) " indicators, "
+                     (itoa reds) " red."))
+      (setq *RMR-PORT-LOG*
+        (append *RMR-PORT-LOG*
+                (list (list "KPI" (itoa (length rows)) (itoa reds) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 8. Client decision log
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-DECISIONLOG (/ base s rows n i who what when ref head colw cy path
+                          lines)
+  (RMR:EnsureReady)
+  (setq n (min 12 (max 1 (RMR:PromptInt "How many decisions to log" 3))))
+  (setq rows '())
+  (setq i 0)
+  (while (< i n)
+    (setq what (RMR:PromptText (strcat "Decision " (itoa (1+ i)))
+                               "Proceed with option B"))
+    (setq who (RMR:PromptText "Decided by" "Client board"))
+    (setq when (RMR:PromptText "Decision date" (RMR:TodayDate)))
+    (setq rows (append rows
+                   (list (list (strcat "DR-" (RMR:PadZeros (1+ i) 3))
+                               (RMR:Shorten what 40) (RMR:Shorten who 20)
+                               when "RECORDED"))))
+    (setq i (1+ i))
+  )
+  (setq base (getpoint "\nTop-left corner of the decision log: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "CLIENT DECISION LOG  |  RMR-DECISIONLOG" (* 3.4 s)
+                "RMR-HEAD" "RMR-PF-DECIDE" *RMR-BRAND-TERRA*)
+      (setq head (list "REF" "DECISION" "BY" "DATE" "STATUS"))
+      (setq colw (list (* 20.0 s) (* 92.0 s) (* 44.0 s) (* 28.0 s)
+                       (* 22.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -6.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 9.0 s)))
+                "each decision is recorded against the stage it releases"
+                (* 1.9 s) "RMR-NOTE" "RMR-PF-DECIDE" *RMR-BRAND-SLATE*)
+      (setq path (getfiled "Export the decision log" "RooMNRooF_Decision_Log"
+                           "csv" 1))
+      (if path
+        (progn
+          (setq lines (list "REF,DECISION,BY,DATE,STATUS"))
+          (foreach row rows
+            (setq lines (append lines
+                            (list (strcat (nth 0 row) "," (nth 1 row) ","
+                                          (nth 2 row) "," (nth 3 row) ","
+                                          (nth 4 row))))))
+          (if (RMR:WriteLines path lines)
+            (princ (strcat "\nDecision log exported: " path))
+            (princ "\nCould not write the decision log.")
+          )
+        )
+      )
+      (princ (strcat "\nDecision log: " (itoa n) " decisions recorded."))
+      (setq *RMR-PORT-LOG*
+        (append *RMR-PORT-LOG*
+                (list (list "DECISION" (itoa n) "logged" ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 9. Portfolio report
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-PORTREPORT (/ path lines row total reds band)
+  (RMR:EnsureReady)
+  (princ "\nRooMNRooF portfolio and briefing report.")
+  (setq path (getfiled "Save the portfolio report"
+                       "RooMNRooF_Portfolio_Report.txt" "txt" 1))
+  (if path
+    (progn
+      (setq lines (list "RooMNRooF PORTFOLIO AND BRIEFING REPORT"
+                        (strcat "Project: " (RMR:ProjectValue "PROJECT" ""))
+                        (strcat "Client: " (RMR:ProjectValue "CLIENT" ""))
+                        (strcat "Lead project: "
+                                (nth 1 (RMR:ProjectSpec "PRJ-01")))
+                        (strcat "Date: " (RMR:TodayDate))
+                        ""
+                        "PORTFOLIO"))
+      (setq total 0.0)
+      (foreach row *RMR-PORTFOLIO-SPECS*
+        (setq total (+ total (atof (nth 3 row))))
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 8)
+                                      (RMR:PadRight (nth 1 row) 30)
+                                      (RMR:PadRight (nth 2 row) 10)
+                                      (RMR:Money (atof (nth 3 row)))))))
+      )
+      (setq lines (append lines
+                      (list (strcat "  total " (RMR:Money total)) ""
+                            "BRIEF REQUIREMENTS")))
+      (foreach row *RMR-BRIEF-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 10)
+                                      (RMR:PadRight (nth 1 row) 30)
+                                      (nth 2 row) " " (nth 3 row))))))
+      (setq lines (append lines (list "" "OPTIONS")))
+      (foreach row *RMR-OPTION-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (nth 0 row) "  "
+                                      (RMR:PadRight (nth 1 row) 26)
+                                      (RMR:Money (atof (nth 2 row)))))))
+      (setq lines (append lines (list "" "RISKS")))
+      (setq reds 0)
+      (foreach row *RMR-RISK-SPECS*
+        (setq band (RMR:RiskBand (RMR:RiskScore (atoi (nth 2 row))
+                                                (atoi (nth 3 row)))))
+        (if (= band "CRITICAL") (setq reds (1+ reds)))
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 6)
+                                      (RMR:PadRight (nth 1 row) 44)
+                                      band "  " (nth 4 row))))))
+      (setq lines (append lines (list "" "KPIs")))
+      (foreach row *RMR-KPI-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 28)
+                                      (nth 1 row) " -> " (nth 2 row)
+                                      "  (target "
+                                      (RMR:Rag (atof (nth 2 row))
+                                               (atof (nth 1 row)) (nth 4 row))
+                                      ")")))))
+      (setq lines (append lines (list "" "WORK THIS SESSION")))
+      (if *RMR-PORT-LOG*
+        (progn
+          (foreach row *RMR-PORT-LOG*
+            (setq lines (append lines
+                            (list (strcat "  " (RMR:PadRight (nth 0 row) 12)
+                                          (RMR:PadRight (nth 1 row) 14)
+                                          (RMR:PadRight (nth 2 row) 14)
+                                          (nth 3 row))))))
+        )
+        (setq lines (append lines (list "  Nothing recorded in this session.")))
+      )
+      (if (RMR:WriteLines path lines)
+        (princ (strcat "\nPortfolio report written: " path))
+        (princ "\nCould not write the report.")
+      )
+    )
+  )
+  (princ)
+)
 )
 
 (princ (strcat "\nRooMNRooF " *RMR-VERSION* " loaded | " (itoa (length *RMR-LAYER-SPECS*)) " layers, "

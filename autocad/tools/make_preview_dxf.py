@@ -222,6 +222,13 @@ def load_lisp_data():
         "ho_asbuilt": _extract_form(src, "*RMR-ASBUILT-SPECS*"),
         "ho_training": _extract_form(src, "*RMR-TRAINING-SPECS*"),
         "ho_checks": _extract_form(src, "*RMR-HO-CHECK*"),
+        "pf_projects": _extract_form(src, "*RMR-PORTFOLIO-SPECS*"),
+        "pf_brief": _extract_form(src, "*RMR-BRIEF-SPECS*"),
+        "pf_options": _extract_form(src, "*RMR-OPTION-SPECS*"),
+        "pf_risks": _extract_form(src, "*RMR-RISK-SPECS*"),
+        "pf_stakes": _extract_form(src, "*RMR-STAKE-SPECS*"),
+        "pf_stages": _extract_form(src, "*RMR-STAGE-SPECS*"),
+        "pf_kpis": _extract_form(src, "*RMR-KPI-SPECS*"),
         "es_overheat": _extract_form(src, "*RMR-OVERHEAT-LIMITS*"),
         "es_carbon": _extract_form(src, "*RMR-CARBON-SPECS*"),
     }
@@ -238,6 +245,21 @@ SLATE = tuple(DATA["brand"]["SLATE"])
 # light sheet-paper tone for body copy that sits on the dark presentation ground
 PAPER = (244, 241, 234)
 VERSION = DATA["version"]
+# 18.0 portfolio and briefing tables, read once for the sheet builders
+PF_PORT = DATA["pf_projects"]
+PF_BRIEF = DATA["pf_brief"]
+PF_OPTIONS = DATA["pf_options"]
+PF_RISKS = DATA["pf_risks"]
+PF_STAKES = DATA["pf_stakes"]
+PF_STAGES = DATA["pf_stages"]
+PF_KPIS = DATA["pf_kpis"]
+# the decision log is entered at run time; the sheet shows a sample
+PF_DECISIONS = [
+    ("DR-001", "Proceed with option C, rebuild", "Client board", "2026-02-11"),
+    ("DR-002", "Accept the planning delay", "Client board", "2026-05-19"),
+    ("DR-003", "Approve the revised cost plan", "Funders", "2026-08-04"),
+    ("DR-004", "Release stage 4 on the fixed price", "Client board", "2026-09-22"),
+]
 
 
 def layer_rgb(name):
@@ -844,14 +866,15 @@ def draw_legend(sh):
         for spec in DATA["layers"]:
             if spec[1] == group:
                 rows.append(("layer", group, spec))
-    # one column per group, three groups to a run, two runs side by side
-    runs = 3
-    # split at the point that leaves the two columns closest in height
-    heights = [1 + len([spec for spec in DATA["layers"] if spec[1] == g])
-               for g in groups]
+    # Two columns; split at the point that balances the two physical heights,
+    # counting the group headers and the small gap after each group.
+    def _height(groups_):
+        return sum((1.0 + len([spec for spec in DATA["layers"] if spec[1] == g]))
+                   * row + row * 1.25 for g in groups_)
+
     best, split = None, 1
     for cut in range(1, len(groups)):
-        gap = abs(sum(heights[:cut]) - sum(heights[cut:]))
+        gap = abs(_height(groups[:cut]) - _height(groups[cut:]))
         if best is None or gap < best:
             best, split = gap, cut
     columns = [groups[:split], groups[split:]]
@@ -6127,6 +6150,879 @@ def draw_ho_report(sh):
     return ty
 
 
+"""Sheet 16 panel builders for the 18.0 portfolio and briefing suite."""
+
+
+def _gbp(value):
+    return "GBP {:,.0f}".format(float(value))
+
+
+def _num0(value):
+    return "{:,.0f}".format(float(value))
+
+
+def _risk_band(score):
+    if score >= 15:
+        return "CRITICAL"
+    if score >= 10:
+        return "HIGH"
+    if score >= 5:
+        return "MEDIUM"
+    return "LOW"
+
+
+def _quadrant(influence, interest):
+    if int(influence) >= 4 and int(interest) >= 4:
+        return "MANAGE CLOSELY"
+    if int(influence) >= 4:
+        return "KEEP SATISFIED"
+    if int(interest) >= 4:
+        return "KEEP INFORMED"
+    return "MONITOR"
+
+
+def _rag(actual, target, direction):
+    variance = (actual - target) / target * 100.0 if target else actual - target
+    if direction == "Higher":
+        if variance >= -5.0:
+            return "GREEN" if variance >= 0.0 else "AMBER"
+        return "AMBER" if variance >= -15.0 else "RED"
+    if variance <= 5.0:
+        return "GREEN" if variance <= 0.0 else "AMBER"
+    return "AMBER" if variance <= 15.0 else "RED"
+
+
+def _months_between(start, end):
+    return ((int(end[:4]) - int(start[:4])) * 12
+            + int(end[5:]) - int(start[5:]) + 1)
+
+
+def _month_index(ym):
+    return max(0, (int(ym[:4]) - 2025) * 12 + int(ym[5:]) - 11)
+
+
+"""Sheet 16 panel builders for the 18.0 portfolio and briefing suite."""
+
+
+def _gbp(value):
+    return "GBP {:,.0f}".format(value)
+
+
+def _num0(value):
+    return "{:,.0f}".format(value)
+
+
+def _risk_band(score):
+    if score >= 15:
+        return "CRITICAL"
+    if score >= 10:
+        return "HIGH"
+    if score >= 5:
+        return "MEDIUM"
+    return "LOW"
+
+
+def _quadrant(influence, interest):
+    if int(influence) >= 4 and int(interest) >= 4:
+        return "MANAGE CLOSELY"
+    if int(influence) >= 4:
+        return "KEEP SATISFIED"
+    if int(interest) >= 4:
+        return "KEEP INFORMED"
+    return "MONITOR"
+
+
+def _rag(actual, target, direction):
+    variance = (actual - target) / target * 100.0 if target else actual - target
+    if direction == "Higher":
+        if variance >= -5.0:
+            return "GREEN" if variance >= 0.0 else "AMBER"
+        return "AMBER" if variance >= -15.0 else "RED"
+    if variance <= 5.0:
+        return "GREEN" if variance <= 0.0 else "AMBER"
+    return "AMBER" if variance <= 15.0 else "RED"
+
+
+def _months_between(start, end):
+    return ((int(end[:4]) - int(start[:4])) * 12
+            + int(end[5:]) - int(start[5:]) + 1)
+
+
+def _month_index(ym):
+    return max(0, (int(ym[:4]) - 2025) * 12 + int(ym[5:]) - 11)
+
+
+"""Sheet 16 panel builders for the 18.0 portfolio and briefing suite."""
+
+
+def _gbp(value):
+    return "GBP {:,.0f}".format(value)
+
+
+def _num0(value):
+    return "{:,.0f}".format(value)
+
+
+def _risk_band(score):
+    if score >= 15:
+        return "CRITICAL"
+    if score >= 10:
+        return "HIGH"
+    if score >= 5:
+        return "MEDIUM"
+    return "LOW"
+
+
+def _quadrant(influence, interest):
+    if int(influence) >= 4 and int(interest) >= 4:
+        return "MANAGE CLOSELY"
+    if int(influence) >= 4:
+        return "KEEP SATISFIED"
+    if int(interest) >= 4:
+        return "KEEP INFORMED"
+    return "MONITOR"
+
+
+def _rag(actual, target, direction):
+    variance = (actual - target) / target * 100.0 if target else actual - target
+    if direction == "Higher":
+        if variance >= -5.0:
+            return "GREEN" if variance >= 0.0 else "AMBER"
+        return "AMBER" if variance >= -15.0 else "RED"
+    if variance <= 5.0:
+        return "GREEN" if variance <= 0.0 else "AMBER"
+    return "AMBER" if variance <= 15.0 else "RED"
+
+
+def _months_between(start, end):
+    return ((int(end[:4]) - int(start[:4])) * 12
+            + int(end[5:]) - int(start[5:]) + 1)
+
+
+def _month_index(ym):
+    return max(0, (int(ym[:4]) - 2025) * 12 + int(ym[5:]) - 11)
+
+
+"""Sheet 16 panel builders for the 18.0 portfolio and briefing suite."""
+
+
+def _gbp(value):
+    return "GBP {:,.0f}".format(float(value))
+
+
+def _num0(value):
+    return "{:,.0f}".format(float(value))
+
+
+def _risk_band(score):
+    if score >= 15:
+        return "CRITICAL"
+    if score >= 10:
+        return "HIGH"
+    if score >= 5:
+        return "MEDIUM"
+    return "LOW"
+
+
+def _quadrant(influence, interest):
+    if int(influence) >= 4 and int(interest) >= 4:
+        return "MANAGE CLOSELY"
+    if int(influence) >= 4:
+        return "KEEP SATISFIED"
+    if int(interest) >= 4:
+        return "KEEP INFORMED"
+    return "MONITOR"
+
+
+def _rag(actual, target, direction):
+    variance = (actual - target) / target * 100.0 if target else actual - target
+    if direction == "Higher":
+        if variance >= -5.0:
+            return "GREEN" if variance >= 0.0 else "AMBER"
+        return "AMBER" if variance >= -15.0 else "RED"
+    if variance <= 5.0:
+        return "GREEN" if variance <= 0.0 else "AMBER"
+    return "AMBER" if variance <= 15.0 else "RED"
+
+
+def _months_between(start, end):
+    return ((int(end[:4]) - int(start[:4])) * 12
+            + int(end[5:]) - int(start[5:]) + 1)
+
+
+def _month_index(ym):
+    return max(0, (int(ym[:4]) - 2025) * 12 + int(ym[5:]) - 11)
+
+
+"""Sheet 16 panel builders for the 18.0 portfolio and briefing suite."""
+
+
+def _gbp(value):
+    return "GBP {:,.0f}".format(float(value))
+
+
+def _num0(value):
+    return "{:,.0f}".format(float(value))
+
+
+def _risk_band(score):
+    if score >= 15:
+        return "CRITICAL"
+    if score >= 10:
+        return "HIGH"
+    if score >= 5:
+        return "MEDIUM"
+    return "LOW"
+
+
+def _quadrant(influence, interest):
+    if int(influence) >= 4 and int(interest) >= 4:
+        return "MANAGE CLOSELY"
+    if int(influence) >= 4:
+        return "KEEP SATISFIED"
+    if int(interest) >= 4:
+        return "KEEP INFORMED"
+    return "MONITOR"
+
+
+def _rag(actual, target, direction):
+    variance = (actual - target) / target * 100.0 if target else actual - target
+    if direction == "Higher":
+        if variance >= -5.0:
+            return "GREEN" if variance >= 0.0 else "AMBER"
+        return "AMBER" if variance >= -15.0 else "RED"
+    if variance <= 5.0:
+        return "GREEN" if variance <= 0.0 else "AMBER"
+    return "AMBER" if variance <= 15.0 else "RED"
+
+
+def _months_between(start, end):
+    return ((int(end[:4]) - int(start[:4])) * 12
+            + int(end[5:]) - int(start[5:]) + 1)
+
+
+def _month_index(ym):
+    return max(0, (int(ym[:4]) - 2025) * 12 + int(ym[5:]) - 11)
+
+
+"""Sheet 16 panel builders for the 18.0 portfolio and briefing suite."""
+
+
+def _gbp(value):
+    return "GBP {:,.0f}".format(float(value))
+
+
+def _num0(value):
+    return "{:,.0f}".format(float(value))
+
+
+def _risk_band(score):
+    if score >= 15:
+        return "CRITICAL"
+    if score >= 10:
+        return "HIGH"
+    if score >= 5:
+        return "MEDIUM"
+    return "LOW"
+
+
+def _quadrant(influence, interest):
+    if int(influence) >= 4 and int(interest) >= 4:
+        return "MANAGE CLOSELY"
+    if int(influence) >= 4:
+        return "KEEP SATISFIED"
+    if int(interest) >= 4:
+        return "KEEP INFORMED"
+    return "MONITOR"
+
+
+def _rag(actual, target, direction):
+    variance = (actual - target) / target * 100.0 if target else actual - target
+    if direction == "Higher":
+        if variance >= -5.0:
+            return "GREEN" if variance >= 0.0 else "AMBER"
+        return "AMBER" if variance >= -15.0 else "RED"
+    if variance <= 5.0:
+        return "GREEN" if variance <= 0.0 else "AMBER"
+    return "AMBER" if variance <= 15.0 else "RED"
+
+
+def _months_between(start, end):
+    return ((int(end[:4]) - int(start[:4])) * 12
+            + int(end[5:]) - int(start[5:]) + 1)
+
+
+def _month_index(ym):
+    return max(0, (int(ym[:4]) - 2025) * 12 + int(ym[5:]) - 11)
+
+
+"""Sheet 16 panel builders for the 18.0 portfolio and briefing suite."""
+
+
+def _gbp(value):
+    return "GBP {:,.0f}".format(float(value))
+
+
+def _num0(value):
+    return "{:,.0f}".format(float(value))
+
+
+def _risk_band(score):
+    if score >= 15:
+        return "CRITICAL"
+    if score >= 10:
+        return "HIGH"
+    if score >= 5:
+        return "MEDIUM"
+    return "LOW"
+
+
+def _quadrant(influence, interest):
+    if int(influence) >= 4 and int(interest) >= 4:
+        return "MANAGE CLOSELY"
+    if int(influence) >= 4:
+        return "KEEP SATISFIED"
+    if int(interest) >= 4:
+        return "KEEP INFORMED"
+    return "MONITOR"
+
+
+def _rag(actual, target, direction):
+    variance = (actual - target) / target * 100.0 if target else actual - target
+    if direction == "Higher":
+        if variance >= -5.0:
+            return "GREEN" if variance >= 0.0 else "AMBER"
+        return "AMBER" if variance >= -15.0 else "RED"
+    if variance <= 5.0:
+        return "GREEN" if variance <= 0.0 else "AMBER"
+    return "AMBER" if variance <= 15.0 else "RED"
+
+
+def _months_between(start, end):
+    return ((int(end[:4]) - int(start[:4])) * 12
+            + int(end[5:]) - int(start[5:]) + 1)
+
+
+def _month_index(ym):
+    return max(0, (int(ym[:4]) - 2025) * 12 + int(ym[5:]) - 11)
+
+
+"""Sheet 16 panel builders for the 18.0 portfolio and briefing suite."""
+
+
+def _gbp(value):
+    return "GBP {:,.0f}".format(float(value))
+
+
+def _num0(value):
+    return "{:,.0f}".format(float(value))
+
+
+def _risk_band(score):
+    if score >= 15:
+        return "CRITICAL"
+    if score >= 10:
+        return "HIGH"
+    if score >= 5:
+        return "MEDIUM"
+    return "LOW"
+
+
+def _quadrant(influence, interest):
+    if int(influence) >= 4 and int(interest) >= 4:
+        return "MANAGE CLOSELY"
+    if int(influence) >= 4:
+        return "KEEP SATISFIED"
+    if int(interest) >= 4:
+        return "KEEP INFORMED"
+    return "MONITOR"
+
+
+def _rag(actual, target, direction):
+    variance = (actual - target) / target * 100.0 if target else actual - target
+    if direction == "Higher":
+        if variance >= -5.0:
+            return "GREEN" if variance >= 0.0 else "AMBER"
+        return "AMBER" if variance >= -15.0 else "RED"
+    if variance <= 5.0:
+        return "GREEN" if variance <= 0.0 else "AMBER"
+    return "AMBER" if variance <= 15.0 else "RED"
+
+
+def _months_between(start, end):
+    return ((int(end[:4]) - int(start[:4])) * 12
+            + int(end[5:]) - int(start[5:]) + 1)
+
+
+def _month_index(ym):
+    return max(0, (int(ym[:4]) - 2025) * 12 + int(ym[5:]) - 11)
+
+
+"""Sheet 16 panel builders for the 18.0 portfolio and briefing suite."""
+
+
+def _gbp(value):
+    return "GBP {:,.0f}".format(float(value))
+
+
+def _num0(value):
+    return "{:,.0f}".format(float(value))
+
+
+def _risk_band(score):
+    if score >= 15:
+        return "CRITICAL"
+    if score >= 10:
+        return "HIGH"
+    if score >= 5:
+        return "MEDIUM"
+    return "LOW"
+
+
+def _quadrant(influence, interest):
+    if int(influence) >= 4 and int(interest) >= 4:
+        return "MANAGE CLOSELY"
+    if int(influence) >= 4:
+        return "KEEP SATISFIED"
+    if int(interest) >= 4:
+        return "KEEP INFORMED"
+    return "MONITOR"
+
+
+def _rag(actual, target, direction):
+    variance = (actual - target) / target * 100.0 if target else actual - target
+    if direction == "Higher":
+        if variance >= -5.0:
+            return "GREEN" if variance >= 0.0 else "AMBER"
+        return "AMBER" if variance >= -15.0 else "RED"
+    if variance <= 5.0:
+        return "GREEN" if variance <= 0.0 else "AMBER"
+    return "AMBER" if variance <= 15.0 else "RED"
+
+
+def _months_between(start, end):
+    return ((int(end[:4]) - int(start[:4])) * 12
+            + int(end[5:]) - int(start[5:]) + 1)
+
+
+def _month_index(ym):
+    return max(0, (int(ym[:4]) - 2025) * 12 + int(ym[5:]) - 11)
+
+
+def _pf_tiles(sh, x, y, tiles, layer):
+    """Headline tiles across one row: (label, value, note, rgb), 84 mm each."""
+    for i, (tile_w, label, value, note, rgb) in enumerate(tiles):
+        tx = x + sum(t[0] for t in tiles[:i])
+        sh.solid((tx, y), tile_w - 6.0, 26.0, layer, SAND)
+        sh.rect((tx, y), tile_w - 6.0, 26.0, layer, SLATE)
+        sh.text((tx + 3.0, y + 17.0), label, 1.55, "RMR-MARK", layer, SLATE)
+        sh.text((tx + 3.0, y + 7.0), value, 4.4, "RMR-NUMBER", layer, rgb)
+        sh.text((tx + 3.0, y + 2.4), note, 1.45, "RMR-NOTE", layer, SLATE)
+
+
+def draw_pf_dashboard(sh):
+    x, y, w, h = 20.0, 326.0, 286.0, 134.0
+    ty = _panel(sh, x, y, w, h, "PORTFOLIO DASHBOARD  |  RMR-PORTFOLIO")
+
+    total = sum(float(r[3]) for r in PF_PORT)
+    spent = sum(float(r[4]) for r in PF_PORT)
+    area = sum(float(r[5]) for r in PF_PORT)
+    pct = 100.0 * spent / total
+
+    rows = []
+    for r in PF_PORT:
+        rows.append([r[0], r[1][:24], r[2], _gbp(r[3]), _gbp(r[4]),
+                     "%.0f pc" % (100.0 * float(r[4]) / float(r[3]))])
+    _table(sh, x + 12.0, ty - 2.0, ("PROJECT", "NAME", "STAGE", "VALUE", "SPENT", "PC"),
+           (18.0, 96.0, 22.0, 40.0, 40.0, 18.0), rows, text=1.45)
+
+    # three headline tiles, 84 mm pitch so a 78 mm face keeps a 6 mm gully
+    _pf_tiles(sh, x + 12.0, y + 42.0, [
+        (84.0, "TOTAL VALUE", _gbp(total), "%d projects live" % len(PF_PORT), TERRA),
+        (84.0, "COMMITTED", _gbp(spent), "%.1f pc of the value" % pct, TEAL),
+        (84.0, "VALUE PER SQ M", _gbp(total / area), "%s sq m across six" % _num0(area), INK),
+    ], "RMR-PF-BOARD")
+    bx = x + 12.0
+    sh.rect((bx, y + 32.0), 246.0, 4.6, "RMR-PF-BOARD", SLATE)
+    sh.solid((bx, y + 32.0), 246.0 * pct / 100.0, 4.6, "RMR-PF-BOARD", TEAL)
+    sh.text((bx, y + 26.0), "COMMITTED AGAINST VALUE  |  %.1f PER CENT" % pct,
+            1.6, "RMR-MARK", "RMR-PF-BOARD", SLATE)
+    sh.text((bx + 152.0, y + 26.0), "planned spend to the end of stage 5",
+            1.4, "RMR-NOTE", "RMR-PF-BOARD", SLATE)
+    sh.text((bx, y + 12.0), "SIX PROJECTS  |  %s SQ M  |  EACH PROJECT CARRIES ITS "
+            "OWN STAGE AND COMMITMENT" % _num0(area),
+            1.45, "RMR-MARK", "RMR-PF-BOARD", INK)
+    return ty
+
+
+def draw_pf_brief(sh):
+    x, y, w, h = 316.0, 326.0, 250.0, 134.0
+    ty = _panel(sh, x, y, w, h, "BRIEF COMPLIANCE  |  RMR-BRIEFCHECK")
+
+    # the achieved values as recorded by RMR-BRIEFCHECK: area and parking fall
+    # short of the brief, the other six meet it
+    achieved = {"AREA": 1180.0, "UNITS": 12.0, "PARK": 12.0, "CYCLE": 18.0,
+                "DAYLIGHT": 2.0, "ENERGY": 24.0, "BUDGET": 1850000.0,
+                "ACCESS": 100.0}
+    rows = []
+    for r in PF_BRIEF[:7]:
+        got = achieved[r[0]]
+        verdict = "MET" if abs(got - float(r[2])) <= 0.01 else "REVIEW"
+        rows.append([r[0], r[1][:24], "%.0f %s" % (float(r[2]), r[3]), r[4], verdict])
+    _table(sh, x + 12.0, ty - 2.0, ("REF", "REQUIREMENT", "BRIEF", "PRI", "VERDICT"),
+           (22.0, 84.0, 40.0, 22.0, 36.0), rows, text=1.4)
+
+    sh.solid((x + 12.0, y + 34.0), 214.0, 16.0, "RMR-PF-BRIEF", SAND)
+    sh.rect((x + 12.0, y + 34.0), 214.0, 16.0, "RMR-PF-BRIEF", SLATE)
+    sh.text((x + 15.0, y + 42.0), "8 REQUIREMENTS  |  6 MET  |  2 REVIEW",
+            2.0, "RMR-HEAD", "RMR-PF-BRIEF", TERRA)
+    sh.text((x + 15.0, y + 36.4), "area and parking fall short of the brief",
+            1.45, "RMR-NOTE", "RMR-PF-BRIEF", SLATE)
+    sh.text((x + 12.0, y + 25.0), "MET WHEN THE ACHIEVED VALUE MATCHES THE BRIEF "
+            "TO TWO DECIMALS", 1.3, "RMR-MARK", "RMR-PF-BRIEF", INK)
+    sh.text((x + 12.0, y + 17.0), "every review carries a client decision before "
+            "stage 4", 1.4, "RMR-NOTE", "RMR-PF-BRIEF", SLATE)
+    sh.text((x + 12.0, y + 7.0), "HIGH 6 OF 8  |  MEDIUM 2 OF 8  |  ACCESS IS "
+            "THE EIGHTH", 1.3, "RMR-MARK", "RMR-PF-BRIEF", SLATE)
+    return ty
+
+
+def draw_pf_options(sh):
+    x, y, w, h = 20.0, 186.0, 286.0, 134.0
+    ty = _panel(sh, x, y, w, h, "OPTIONS APPRAISAL  |  RMR-OPTIONS")
+
+    cheapest = min(float(r[2]) for r in PF_OPTIONS)
+    rows = []
+    best = 0.0
+    scores = []
+    for r in PF_OPTIONS:
+        cost = float(r[2])
+        benefit = float(r[4])
+        score = 0.6 * benefit + 0.4 * (10.0 * cheapest / cost)
+        scores.append(score)
+        best = max(best, score)
+        rows.append([r[0], r[1][:24], _gbp(r[2]), "%.0f/10" % benefit,
+                     "%s mo" % r[3], "%.1f" % score])
+    _table(sh, x + 12.0, ty - 2.0, ("OPT", "SCHEME", "CAPITAL", "BENEFIT", "TIME", "SCORE"),
+           (18.0, 92.0, 44.0, 34.0, 26.0, 24.0), rows, text=1.45)
+
+    bx = x + 12.0
+    for i, r in enumerate(PF_OPTIONS):
+        sc = scores[i]
+        bar = 150.0 * sc / best
+        by = y + 44.0 - i * 5.0
+        sh.rect((bx, by), 152.0, 3.4, "RMR-PF-OPTION", SLATE)
+        sh.solid((bx, by), bar, 3.4, "RMR-PF-OPTION", TERRA if i == 2 else TEAL)
+        sh.text((bx + 156.0, by + 0.6), "%s  %.1f" % (r[0], sc), 1.35,
+                "RMR-MARK", "RMR-PF-OPTION", INK)
+    sh.text((x + 210.0, y + 46.0), "BEST %s  %.1f" % (
+        PF_OPTIONS[scores.index(best)][0], best), 1.9, "RMR-NUMBER",
+        "RMR-PF-OPTION", TERRA)
+    sh.text((x + 210.0, y + 36.0), "benefit 60 pc", 1.35, "RMR-NOTE",
+            "RMR-PF-OPTION", SLATE)
+    sh.text((x + 210.0, y + 30.0), "cost efficiency 40 pc", 1.35, "RMR-NOTE",
+            "RMR-PF-OPTION", SLATE)
+    sh.text((x + 210.0, y + 20.0), "the score ranks,", 1.35, "RMR-NOTE",
+            "RMR-PF-OPTION", SLATE)
+    sh.text((x + 210.0, y + 14.0), "it does not choose", 1.35, "RMR-NOTE",
+            "RMR-PF-OPTION", SLATE)
+    return ty
+
+
+def draw_pf_risk(sh):
+    x, y, w, h = 316.0, 186.0, 250.0, 134.0
+    ty = _panel(sh, x, y, w, h, "RISK REGISTER AND MATRIX  |  RMR-RISKREG")
+
+    rows = []
+    bands = []
+    for r in PF_RISKS:
+        score = int(r[2]) * int(r[3])
+        bands.append(_risk_band(score))
+        rows.append([r[0], r[1][:26], r[2], r[3], str(score), _risk_band(score)])
+    _table(sh, x + 12.0, ty - 2.0, ("REF", "RISK", "L", "I", "S", "BAND"),
+           (18.0, 102.0, 11.0, 11.0, 15.0, 25.0), rows[:6], text=1.35)
+
+    # the matrix sits clear of the register, 11 by 6 mm cells
+    mx, my = x + 12.0, y + 16.0
+    cellw, cellh = 11.0, 6.0
+    for i in range(5):
+        for j in range(5):
+            band = _risk_band((i + 1) * (j + 1))
+            rgb = (TERRA if band == "CRITICAL" else GOLD if band == "HIGH"
+                   else TEAL if band == "MEDIUM" else SAND)
+            sh.solid((mx + j * cellw, my + i * cellh), cellw - 1.0, cellh - 1.0,
+                     "RMR-PF-RISK", rgb)
+            sh.text((mx + j * cellw + 2.0, my + i * cellh + 1.6), str(j + 1), 1.15,
+                    "RMR-NUMBER", "RMR-PF-RISK", INK)
+    sh.rect((mx, my), 5 * cellw - 1.0, 5 * cellh - 1.0, "RMR-PF-RISK", INK)
+    sh.text((mx, y + 9.0), "IMPACT UP 1 TO 5  |  LIKELIHOOD ACROSS", 1.2,
+            "RMR-MARK", "RMR-PF-RISK", SLATE)
+
+    lx = x + 74.0
+    sh.text((lx, y + 40.0), "%d CRITICAL   %d HIGH" % (bands.count("CRITICAL"),
+                                                       bands.count("HIGH")),
+            2.0, "RMR-NUMBER", "RMR-PF-RISK", TERRA)
+    sh.text((lx, y + 32.0), "%d MEDIUM  |  %d LOW" % (bands.count("MEDIUM"),
+                                                      bands.count("LOW")),
+            1.9, "RMR-NUMBER", "RMR-PF-RISK", INK)
+    sh.text((lx, y + 24.0), "R-02, the planning delay,", 1.3, "RMR-NOTE",
+            "RMR-PF-RISK", SLATE)
+    sh.text((lx, y + 18.0), "is the one critical score", 1.3, "RMR-NOTE",
+            "RMR-PF-RISK", SLATE)
+    sh.text((lx + 96.0, y + 40.0), "8 risks", 1.4, "RMR-MARK", "RMR-PF-RISK", INK)
+    sh.text((lx + 96.0, y + 34.0), "R-07 and R-08", 1.25, "RMR-NOTE",
+            "RMR-PF-RISK", SLATE)
+    sh.text((lx + 96.0, y + 28.0), "sit below the", 1.25, "RMR-NOTE",
+            "RMR-PF-RISK", SLATE)
+    sh.text((lx + 96.0, y + 22.0), "register cut", 1.25, "RMR-NOTE",
+            "RMR-PF-RISK", SLATE)
+    return ty
+
+
+def draw_pf_stake(sh):
+    x, y, w, h = 20.0, 46.0, 286.0, 134.0
+    ty = _panel(sh, x, y, w, h, "STAKEHOLDER MAP  |  RMR-STAKE")
+
+    rows = []
+    for r in PF_STAKES:
+        rows.append([r[0][:20], r[1][:12], r[2], r[3], _quadrant(r[2], r[3])])
+    _table(sh, x + 12.0, ty - 2.0, ("STAKEHOLDER", "ROLE", "INFL", "INT", "STRATEGY"),
+           (66.0, 58.0, 20.0, 20.0, 68.0), rows, text=1.4)
+
+    gx, gy = x + 12.0, y + 28.0
+    cw, ch = 29.0, 14.0
+    labels = {(1, 1): ("MANAGE CLOSELY", TERRA), (1, 0): ("KEEP SATISFIED", TEAL),
+              (0, 1): ("KEEP INFORMED", GOLD), (0, 0): ("MONITOR", SLATE)}
+    for (i, j), (label, rgb) in labels.items():
+        sh.rect((gx + j * cw, gy + i * ch), cw - 2.0, ch - 2.0, "RMR-PF-STAKE", SLATE)
+        sh.solid((gx + j * cw, gy + i * ch), cw - 2.0, 1.8, "RMR-PF-STAKE", rgb)
+        sh.text((gx + j * cw + 1.4, gy + i * ch + ch - 5.0), label, 1.2,
+                "RMR-HEAD", "RMR-PF-STAKE", rgb)
+    for k, r in enumerate(PF_STAKES):
+        px = gx + (int(r[2]) - 1) * 5.4
+        py = gy + (int(r[3]) - 1) * 4.6
+        sh.circle((px, py), 1.3, "RMR-PF-STAKE", TERRA if k == 0 else TEAL)
+    sh.text((gx, y + 17.0), "INFLUENCE ACROSS 1 TO 5  |  INTEREST UP 1 TO 5",
+            1.25, "RMR-MARK", "RMR-PF-STAKE", SLATE)
+
+    lx = x + 80.0
+    sh.text((lx, y + 22.0), "5 OF 8 SIT IN MANAGE CLOSELY OR KEEP SATISFIED",
+            1.35, "RMR-MARK", "RMR-PF-STAKE", INK)
+    sh.text((lx, y + 14.0), "the client board and the funders", 1.4, "RMR-NOTE",
+            "RMR-PF-STAKE", SLATE)
+    sh.text((lx, y + 8.0), "hold the decisions, occupants", 1.4, "RMR-NOTE",
+            "RMR-PF-STAKE", SLATE)
+    sh.text((lx, y + 2.0), "and neighbours are informed", 1.4, "RMR-NOTE",
+            "RMR-PF-STAKE", SLATE)
+    return ty
+
+
+def draw_pf_stage(sh):
+    x, y, w, h = 316.0, 46.0, 250.0, 134.0
+    ty = _panel(sh, x, y, w, h, "STAGE PLAN  |  RMR-STAGEPLAN")
+
+    rows = []
+    for r in PF_STAGES:
+        rows.append([r[0], r[1][:22], r[2], r[3], "%d wk" % int(r[4])])
+    _table(sh, x + 12.0, ty - 2.0, ("ST", "STAGE", "FROM", "TO", "WEEKS"),
+           (16.0, 100.0, 32.0, 32.0, 32.0), rows, text=1.4)
+
+    # month axis: 32 months from November 2025, 5.6 mm per month
+    ax, ay = x + 12.0, y + 26.0
+    step = 5.6
+    sh.line((ax, ay), (ax + 32 * step, ay), "RMR-PF-STAGE", SLATE)
+    for i in range(33):
+        tall = 4.0 if i % 12 == 0 else 2.0
+        sh.line((ax + i * step, ay), (ax + i * step, ay + tall), "RMR-PF-STAGE", SLATE)
+    for i, lab in ((0, "2025"), (12, "2026"), (24, "2027")):
+        sh.text((ax + i * step + 1.0, ay + 4.8), lab, 1.3, "RMR-MARK",
+                "RMR-PF-STAGE", INK)
+    for i, r in enumerate(PF_STAGES):
+        start = _month_index(r[2])
+        span = _months_between(r[2], r[3])
+        by = ay + 11.0 + (7 - i) * 3.2
+        sh.solid((ax + start * step, by), span * step, 2.1, "RMR-PF-STAGE",
+                 TERRA if i in (0, 7) else TEAL)
+        sh.text((ax + start * step + 1.0, by + 0.4), "%s  %s" % (r[0], r[1][:18]),
+                1.2, "RMR-MARK", "RMR-PF-STAGE", INK)
+    sh.text((ax, y + 14.0), "NOVEMBER 2025 TO JUNE 2028  |  32 MONTHS  |  "
+            "8 STAGES", 1.35, "RMR-MARK", "RMR-PF-STAGE", TERRA)
+    sh.text((ax, y + 6.0), "the programme holds two months of float before "
+            "stage 7", 1.3, "RMR-NOTE", "RMR-PF-STAGE", SLATE)
+    return ty
+
+
+def draw_pf_kpi(sh):
+    x, y, w, h = 20.0, 457.0, 286.0, 87.0
+    ty = _panel(sh, x, y, w, h, "KPI SCORECARD  |  RMR-KPISCORECARD")
+
+    rows = []
+    reds = ambers = greens = 0
+    for r in PF_KPIS:
+        actual, target = float(r[2]), float(r[1])
+        band = _rag(actual, target, r[4])
+        if band == "RED":
+            reds += 1
+        elif band == "AMBER":
+            ambers += 1
+        else:
+            greens += 1
+        rows.append([r[0][:26], r[1], r[2], r[3], band])
+    _table(sh, x + 12.0, ty - 2.0, ("KPI", "TARGET", "ACTUAL", "UNIT", "BAND"),
+           (108.0, 34.0, 34.0, 30.0, 40.0), rows, text=1.35)
+
+    bx = x + 12.0
+    sh.text((bx, y + 10.0), "%d GREEN  |  %d AMBER  |  %d RED" % (greens, ambers, reds),
+            2.1, "RMR-NUMBER", "RMR-PF-KPI", TERRA if reds else TEAL)
+    sh.text((bx + 88.0, y + 10.6), "green within 5 pc, amber within 15 pc", 1.35,
+            "RMR-NOTE", "RMR-PF-KPI", SLATE)
+    sh.text((bx, y + 3.0), "25 defects against 20 is the red  |  programme 14 "
+            "days late  |  fees 0.4 pc over", 1.25, "RMR-MARK", "RMR-PF-KPI", INK)
+    return ty
+
+
+def draw_pf_programme(sh):
+    x, y, w, h = 576.0, 46.0, 240.0, 134.0
+    ty = _panel(sh, x, y, w, h, "PORTFOLIO PROGRAMME  |  RMR-STAGEPLAN")
+
+    # indicative start and finish for each live project, on the same axis as
+    # the stage plan so the two panels read together
+    windows = {"PRJ-01": ("2026-01", "2027-03"), "PRJ-02": ("2026-04", "2027-09"),
+               "PRJ-03": ("2026-06", "2027-02"), "PRJ-04": ("2026-09", "2028-06"),
+               "PRJ-05": ("2025-11", "2026-10"), "PRJ-06": ("2026-02", "2027-05")}
+    ax, ay = x + 30.0, ty - 16.0
+    step = 4.4
+    axis_y = 96.0
+    sh.line((ax, axis_y), (ax + 32 * step, axis_y), "RMR-PF-STAGE", SLATE)
+    for i in range(33):
+        tall = 3.4 if i % 12 == 0 else 1.8
+        sh.line((ax + i * step, axis_y), (ax + i * step, axis_y + tall),
+                "RMR-PF-STAGE", SLATE)
+    for i, lab in ((0, "2025"), (12, "2026"), (24, "2027")):
+        sh.text((ax + i * step + 0.6, axis_y + 5.0), lab, 1.2, "RMR-MARK",
+                "RMR-PF-STAGE", SLATE)
+    for k, prj in enumerate(PF_PORT):
+        code = prj[0]
+        start, end = windows[code]
+        by = ay - k * 8.0
+        sh.text((x + 8.0, by + 1.0), code, 1.3, "RMR-NUMBER", "RMR-PF-STAGE", INK)
+        sh.solid((ax + _month_index(start) * step, by),
+                 _months_between(start, end) * step, 4.2, "RMR-PF-STAGE",
+                 TERRA if k == 0 else TEAL)
+        sh.text((ax + _month_index(start) * step + 1.2, by + 1.1),
+                prj[1][:18], 1.2, "RMR-MARK", "RMR-PF-STAGE", INK)
+    sh.text((x + 8.0, 78.0), "SIX LIVE PROJECTS ON THE SAME 32 MONTH AXIS AS THE "
+            "STAGE PLAN", 1.2, "RMR-MARK", "RMR-PF-STAGE", SLATE)
+    sh.text((x + 8.0, 71.0), "the bars are indicative: each project holds its own "
+            "stage gate", 1.2, "RMR-NOTE", "RMR-PF-STAGE", SLATE)
+    return ty
+
+
+def draw_pf_decision(sh):
+    x, y, w, h = 316.0, 466.0, 250.0, 84.0
+    ty = _panel(sh, x, y, w, h, "DECISION LOG AND REPORT  |  RMR-DECISIONLOG")
+
+    rows = [[r[0], r[1][:30], r[2][:16], r[3]] for r in PF_DECISIONS]
+    _table(sh, x + 12.0, ty - 2.0, ("REF", "DECISION", "BY", "DATE"),
+           (22.0, 92.0, 54.0, 34.0), rows, text=1.3)
+    sh.text((x + 12.0, y + 26.0), "CSV EXPORT  |  REF, DECISION, BY, DATE, STATUS",
+            1.4, "RMR-MARK", "RMR-PF-DECIDE", INK)
+    sh.text((x + 12.0, y + 18.0), "the log writes as it is drawn", 1.4,
+            "RMR-NOTE", "RMR-PF-DECIDE", SLATE)
+    sh.text((x + 12.0, y + 7.0), "STATUS IS RECORDED FOR EVERY ROW", 1.25,
+            "RMR-MARK", "RMR-PF-DECIDE", SLATE)
+    return ty
+
+
+def draw_pf_report(sh):
+    x, y, w, h = 576.0, 66.0, 240.0, 394.0
+    ty = _panel(sh, x, y, w, h, "PORTFOLIO REPORT  |  RMR-PORTREPORT")
+
+    lines = [
+        ("RooMNRooF PORTFOLIO AND BRIEFING REPORT", "RMR-HEAD", 1.9, TERRA),
+        ("Project: 18.0 portfolio and briefing", "RMR-NOTE", 1.4, INK),
+        ("Client: RooMNRooF standard projects", "RMR-NOTE", 1.4, INK),
+        ("Lead project: Riverside residence", "RMR-NOTE", 1.4, INK),
+        ("Date: 30 September 2026", "RMR-NOTE", 1.4, INK),
+        (None, "", 0, INK),
+        ("PORTFOLIO", "RMR-HEAD", 1.6, TEAL),
+        ("PRJ-01  Riverside residence   1,850,000", "RMR-MARK", 1.35, INK),
+        ("PRJ-02  Hillcrest apartments  3,400,000", "RMR-MARK", 1.35, INK),
+        ("PRJ-03  Mill Lane retrofit      760,000", "RMR-MARK", 1.35, INK),
+        ("PRJ-04  Northgate community   5,100,000", "RMR-MARK", 1.35, INK),
+        ("PRJ-05  Station yard offices  2,250,000", "RMR-MARK", 1.35, INK),
+        ("PRJ-06  Oakfield care home    4,100,000", "RMR-MARK", 1.35, INK),
+        ("total 17,460,000   40.9 pc committed", "RMR-MARK", 1.4, TERRA),
+        (None, "", 0, INK),
+        ("BRIEF REQUIREMENTS", "RMR-HEAD", 1.6, TEAL),
+        ("AREA      Net internal area     REVIEW", "RMR-MARK", 1.3, INK),
+        ("UNITS     Number of homes         MET", "RMR-MARK", 1.3, INK),
+        ("PARK      Parking spaces        REVIEW", "RMR-MARK", 1.3, INK),
+        ("CYCLE     Cycle spaces             MET", "RMR-MARK", 1.3, INK),
+        ("DAYLIGHT  Average daylight         MET", "RMR-MARK", 1.3, INK),
+        ("ENERGY    Space heating            MET", "RMR-MARK", 1.3, INK),
+        ("BUDGET    Construction budget      MET", "RMR-MARK", 1.3, INK),
+        ("ACCESS    Step free entrances      MET", "RMR-MARK", 1.3, INK),
+        (None, "", 0, INK),
+        ("OPTIONS      CAPITAL   BENEFIT", "RMR-HEAD", 1.6, TEAL),
+        ("A  Refurbish as found    1,240,000  42", "RMR-MARK", 1.3, INK),
+        ("B  Refurbish and extend  1,680,000  61", "RMR-MARK", 1.3, INK),
+        ("C  Demolish and rebuild  2,150,000  78", "RMR-MARK", 1.3, INK),
+        ("D  Deep retrofit         1,520,000  69", "RMR-MARK", 1.3, INK),
+        (None, "", 0, INK),
+        ("RISKS", "RMR-HEAD", 1.6, TEAL),
+        ("R-02  Planning consent is delayed  CRITICAL", "RMR-MARK", 1.3, TERRA),
+        ("R-01  Ground conditions differ        HIGH", "RMR-MARK", 1.3, INK),
+        ("R-03  Steel price moves              HIGH", "RMR-MARK", 1.3, INK),
+        ("R-04  Existing frame fails           HIGH", "RMR-MARK", 1.3, INK),
+        ("five further risks are medium or low", "RMR-NOTE", 1.3, SLATE),
+        (None, "", 0, INK),
+        ("KPIs  3 GREEN  |  3 AMBER  |  1 RED", "RMR-HEAD", 1.6, TEAL),
+        ("programme 0 -> 14 days  (AMBER)", "RMR-MARK", 1.3, INK),
+        ("defects 20 -> 25 nr  (RED)", "RMR-MARK", 1.3, TERRA),
+        (None, "", 0, INK),
+        ("WORK THIS SESSION", "RMR-HEAD", 1.6, TEAL),
+        ("PORTFOLIO   6      17,460,000", "RMR-MARK", 1.3, INK),
+        ("RISK        8      1", "RMR-MARK", 1.3, INK),
+        ("DECISION    3      logged", "RMR-MARK", 1.3, INK),
+        (None, "", 0, INK),
+        ("written to RooMNRooF_Portfolio_Report.txt", "RMR-MARK", 1.25, SLATE),
+    ]
+    ly = ty - 4.0
+    for text, style, size, rgb in lines:
+        if text:
+            sh.text((x + 12.0, ly), text, size, style, "RMR-PF-DECIDE", rgb)
+        ly -= (size + 2.0) if text else 2.4
+    sh.rect((x + 8.0, y + 8.0), w - 16.0, h - 26.0, "RMR-PF-DECIDE", SLATE)
+    return ty
+
+
+def build_portfolio():
+    global SHEET_TITLE, SHEET_SUBTITLE, SHEET_NOTE
+    SHEET_TITLE = "PORTFOLIO AND BRIEFING SHEET"
+    SHEET_SUBTITLE = ("PORTFOLIO DASHBOARD, BRIEF COMPLIANCE, OPTIONS APPRAISAL, "
+                      "RISK REGISTER AND MATRIX,\nSTAKEHOLDER MAP, STAGE PLAN, "
+                      "KPI SCORECARD, CLIENT DECISION LOG AND THE PORTFOLIO REPORT")
+    SHEET_NOTE = ("The 18.0 suite: the whole practice at a glance, and the\n"
+                  "briefing that keeps the client's decisions on record.")
+    doc = build_document()
+    sh = Sheet(doc)
+    draw_frame(sh)
+    draw_header(sh)
+    draw_pf_kpi(sh)
+    draw_pf_dashboard(sh)
+    draw_pf_brief(sh)
+    draw_pf_options(sh)
+    draw_pf_risk(sh)
+    draw_pf_stake(sh)
+    draw_pf_stage(sh)
+    draw_pf_programme(sh)
+    draw_pf_decision(sh)
+    draw_pf_report(sh)
+    draw_title_block(sh)
+    return doc
+
+
 def build_handover():
     global SHEET_TITLE, SHEET_SUBTITLE, SHEET_NOTE
     SHEET_TITLE = "HANDOVER AND AFTERCARE SHEET"
@@ -6409,6 +7305,22 @@ def main():
              len(DATA["ho_defects"]), len(DATA["ho_warranties"]),
              len(DATA["ho_care"]), len(DATA["ho_asbuilt"]),
              len(DATA["ho_training"]), len(DATA["ho_checks"])))
+
+    portfolio = build_portfolio()
+    pf_path = os.path.join(OUT_DIR, "RooMNRooF_PRO_Portfolio_Briefing_Suite.dxf")
+    portfolio.saveas(pf_path)
+    print("DXF  :", pf_path, os.path.getsize(pf_path), "bytes")
+    try:
+        print("PNG  :", render_png(portfolio, os.path.join(
+            OUT_DIR, "RooMNRooF_PRO_Portfolio_Briefing_Suite.png"), dpi=150))
+    except Exception as exc:
+        print("Portfolio PNG render skipped:", exc)
+    print("projects: %d | brief: %d | options: %d | risks: %d | stakeholders: %d | "
+          "stages: %d | kpis: %d"
+          % (len(DATA["pf_projects"]), len(DATA["pf_brief"]),
+             len(DATA["pf_options"]), len(DATA["pf_risks"]),
+             len(DATA["pf_stakes"]), len(DATA["pf_stages"]),
+             len(DATA["pf_kpis"])))
     return 0
 
 

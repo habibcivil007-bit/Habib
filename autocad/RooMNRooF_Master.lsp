@@ -80,6 +80,12 @@
 ;;;   with a query register and CSV export, an issue register, contract data
 ;;;   sheets with retention and liquidated damages, change control and a
 ;;;   procurement report, plus an RMR-PR- procurement layer group.
+;;;   Version 17.0 adds the handover and aftercare suite: a signed handover
+;;;   checklist, an O&M manual index, defect notices with a CSV register, a
+;;;   warranty register whose expiry dates are calculated from practical
+;;;   completion, a twelve month aftercare visit schedule, an as-built
+;;;   transmittal, a training matrix and an aftercare report, plus an
+;;;   RMR-HO- handover layer group.
 ;;;
 ;;; Main command
 ;;;   RMR-MASTER       Build / refresh the standard in the current drawing
@@ -304,6 +310,17 @@
 ;;;   RMR-CHANGE      Change control record with time impact
 ;;;   RMR-PROCREPORT  Procurement report for the session
 ;;;
+;;; Handover and aftercare commands
+;;;   RMR-HANDOVER    Handover checklist with sign off
+;;;   RMR-OMMANUAL    O&M manual index
+;;;   RMR-DEFECT      Defect notice with a response time
+;;;   RMR-DEFECTLOG   Defect register with a CSV export
+;;;   RMR-WARRANTY    Warranty register with calculated expiry dates
+;;;   RMR-AFTERCARE   Twelve month aftercare visit schedule
+;;;   RMR-ASBUILT     As-built transmittal
+;;;   RMR-TRAINING    Training matrix
+;;;   RMR-HANDOVERREPORT Handover and aftercare report
+;;;
 ;;; IMPORTANT
 ;;;   1. This is an AutoLISP source file. APPLOAD it in AutoCAD.
 ;;;   2. Run RMR-MASTER in a blank drawing before drawing production work.
@@ -442,7 +459,16 @@
    ("RMR-PR-CONTRACT" "PROCUREMENT" ( 31  82 129) "Continuous" 30 "Contract data, terms and dates")
    ("RMR-PR-CHANGE"   "PROCUREMENT" (198  93  72) "DASHED"     18 "Variations, instructions and change control")
 
-   ;; 11. Presentation / plotting
+   ;; 11. Handover and aftercare
+   ("RMR-HO-CERT"     "HANDOVER"    ( 57 137 130) "Continuous" 30 "Handover certificates and sign off")
+   ("RMR-HO-MANUAL"   "HANDOVER"    (238 225 201) "Continuous" 18 "O&M manual indexes and covers")
+   ("RMR-HO-DEFECT"   "HANDOVER"    (198  93  72) "Continuous" 25 "Defect notices and the register")
+   ("RMR-HO-WARRANTY" "HANDOVER"    (214 163  76) "Continuous" 18 "Warranty and guarantee registers")
+   ("RMR-HO-CARE"     "HANDOVER"    (150 132 190) "Continuous" 13 "Aftercare visits and the defects period")
+   ("RMR-HO-ASBUILT"  "HANDOVER"    ( 47 116 181) "Continuous" 30 "As-built transmittals and record drawings")
+   ("RMR-HO-TRAIN"    "HANDOVER"    ( 86 104 116) "Continuous" 18 "Training matrices and attendance")
+
+   ;; 12. Presentation / plotting
    ("RMR-PRES-TITLE" "PRESENTATION" (198  93  72) "Continuous" 25 "Title block and brand")
    ("RMR-PRES-KEY"   "PRESENTATION" (214 163  76) "Continuous" 18 "Keynotes and numbered tags")
    ("RMR-PRES-NORTH" "PRESENTATION" ( 57 137 130) "Continuous" 18 "North arrows and orientation")
@@ -500,7 +526,7 @@
 ;;; -----------------------------------------------------------------------------
 
 ;;; Suite version, printed by RMR-PALETTE and at load time.
-(setq *RMR-VERSION* "16.0 PROCUREMENT AND CONTRACT SUITE")
+(setq *RMR-VERSION* "17.0 HANDOVER AND AFTERCARE SUITE")
 
 ;;; Annotation scale factor applied to every PRO symbol command.
 ;;; RMR-SCALE updates it. 1.0 means the drawing is annotated at 1:100 size.
@@ -684,6 +710,7 @@
     ((= (strcase group) "SUSTAINABILITY") "RMR-ES-")
     ((= (strcase group) "SITE") "RMR-C-")
     ((= (strcase group) "PROCUREMENT") "RMR-PR-")
+    ((= (strcase group) "HANDOVER") "RMR-HO-")
     ((= (strcase group) "CONTROL") "RMR-00-")
     (T "RMR-")
   )
@@ -1323,6 +1350,8 @@
     ((= (strcase keyword) "CIVIL") "SITE")
     ((= (strcase keyword) "PROCUREMENT") "PROCUREMENT")
     ((= (strcase keyword) "PROC") "PROCUREMENT")
+    ((= (strcase keyword) "HANDOVER") "HANDOVER")
+    ((= (strcase keyword) "HO") "HANDOVER")
     ((= (strcase keyword) "ANNOTATION") "ANNOTATION")
     ((= (strcase keyword) "PRESENTATION") "PRESENTATION")
     ((= (strcase keyword) "CONTROL") "CONTROL")
@@ -1331,7 +1360,7 @@
 )
 
 (defun RMR:GroupKeywords ()
-  "Main Furniture Structural Plumbing MEP Facility Sustainability Site Procurement Annotation Presentation Control"
+  "Main Furniture Structural Plumbing MEP Facility Sustainability Site Procurement Handover Annotation Presentation Control"
 )
 
 (defun RMR:DocSafe (/ acad doc)
@@ -1761,6 +1790,8 @@
   (princ "\nProcurement: RMR-TENDER, RMR-PROCURE, RMR-BOQ, RMR-BIDCOMPARE, RMR-TENDERMATRIX")
   (princ "\nProcurement: RMR-RFI, RMR-RFILOG, RMR-ISSUELOG, RMR-CONTRACT, RMR-CHANGE")
   (princ "\nProcurement: RMR-PROCREPORT")
+  (princ "\nHandover: RMR-HANDOVER, RMR-OMMANUAL, RMR-DEFECT, RMR-DEFECTLOG, RMR-WARRANTY")
+  (princ "\nHandover: RMR-AFTERCARE, RMR-ASBUILT, RMR-TRAINING, RMR-HANDOVERREPORT")
   (princ)
 )
 
@@ -1782,7 +1813,7 @@
   (if (not (tblsearch "LAYER" "RMR-M-WALL"))
     (C:RMR-MASTER)
   )
-  (initget "Main Furniture Structural Plumbing Facility Sustainability Site Procurement Annotation Presentation Control")
+  (initget "Main Furniture Structural Plumbing Facility Sustainability Site Procurement Handover Annotation Presentation Control")
   (setq group (getkword "\nDiscipline [Main/Furniture/Structural/Plumbing/Annotation/Presentation/Control] <Main>: "))
   (if (not group) (setq group "Main"))
   (setq group
@@ -1795,6 +1826,7 @@
       ((= (strcase group) "SUSTAINABILITY") "SUSTAINABILITY")
       ((= (strcase group) "SITE") "SITE")
       ((= (strcase group) "PROCUREMENT") "PROCUREMENT")
+      ((= (strcase group) "HANDOVER") "HANDOVER")
       ((= (strcase group) "ANNOTATION") "ANNOTATION")
       ((= (strcase group) "PRESENTATION") "PRESENTATION")
       (T "CONTROL")
@@ -1839,7 +1871,7 @@
       (RMR:Text (RMR:PT+ base 0.0 4.0) "CONSULTANT 2D COLOUR STANDARD" 2.5 "RMR-HEAD" "RMR-A-TEXT" *RMR-BRAND-INK*)
       (RMR:Line (RMR:PT+ base 0.0 1.5) (RMR:PT+ base 260.0 1.5) "RMR-A-FRAME" *RMR-BRAND-TEAL*)
       (setq y (- y 6.0))
-      (foreach group '("CONTROL" "MAIN THEME" "FURNITURE" "STRUCTURAL" "PLUMBING" "FACILITY" "SUSTAINABILITY" "SITE" "PROCUREMENT" "ANNOTATION" "PRESENTATION")
+      (foreach group '("CONTROL" "MAIN THEME" "FURNITURE" "STRUCTURAL" "PLUMBING" "FACILITY" "SUSTAINABILITY" "SITE" "PROCUREMENT" "HANDOVER" "ANNOTATION" "PRESENTATION")
         (setq first T)
         (foreach spec *RMR-LAYER-SPECS*
           (if (= (strcase (nth 1 spec)) group)
@@ -3388,6 +3420,17 @@
   (princ "\n  RMR-CHANGE         Change control record")
   (princ "\n  RMR-PROCREPORT     Procurement report for the session")
   (princ "\n")
+  (princ "\n Handover and aftercare suite")
+  (princ "\n  RMR-HANDOVER       Handover checklist with sign off")
+  (princ "\n  RMR-OMMANUAL       O&M manual index")
+  (princ "\n  RMR-DEFECT         Defect notice")
+  (princ "\n  RMR-DEFECTLOG      Defect register with a CSV export")
+  (princ "\n  RMR-WARRANTY       Warranty register with expiry dates")
+  (princ "\n  RMR-AFTERCARE      Twelve month aftercare schedule")
+  (princ "\n  RMR-ASBUILT        As-built transmittal")
+  (princ "\n  RMR-TRAINING       Training matrix")
+  (princ "\n  RMR-HANDOVERREPORT Handover and aftercare report")
+  (princ "\n")
   (princ "\n Editable tables near the top of this file")
   (princ "\n  *RMR-LAYER-SPECS*    layer palette and group structure")
   (princ "\n  *RMR-TEXT-STYLES*    fonts, width factors and obliques")
@@ -3458,6 +3501,14 @@
   (princ "\n  *RMR-CONTRACT-SPECS*  contract forms and defects periods")
   (princ "\n  *RMR-CHANGE-SPECS*    change types and their basis")
   (princ "\n  *RMR-ISSUE-SPECS*     issue types, sizes and purposes")
+  (princ "\n  *RMR-HANDOVER-SPECS*  handover package items and evidence")
+  (princ "\n  *RMR-OM-SPECS*        O&M manual sections and authors")
+  (princ "\n  *RMR-DEFECT-SPECS*    defect categories and response days")
+  (princ "\n  *RMR-WARRANTY-SPECS*  warranty years per element")
+  (princ "\n  *RMR-CARE-SPECS*      aftercare visits through the year")
+  (princ "\n  *RMR-ASBUILT-SPECS*   as-built suites and sheet counts")
+  (princ "\n  *RMR-TRAINING-SPECS*  training sessions and hours")
+  (princ "\n  *RMR-HO-CHECK*        handover checklist items")
   (princ "\n")
   (princ "\n Add a personal palette by appending a layer spec:")
   (princ "\n  (\"RMR-X-ITEM\" \"MY GROUP\" (R G B) \"Continuous\" 18 \"Description\")")
@@ -9357,6 +9408,9 @@
       ("PROCURE" "RMR-TENDER RMR-PROCURE RMR-BOQ RMR-BIDCOMPARE"
        "RMR-TENDERMATRIX RMR-RFI RMR-RFILOG RMR-ISSUELOG"
        "RMR-CONTRACT RMR-CHANGE RMR-PROCREPORT")
+      ("HANDOVER" "RMR-HANDOVER RMR-OMMANUAL RMR-DEFECT RMR-DEFECTLOG"
+       "RMR-WARRANTY RMR-AFTERCARE RMR-ASBUILT RMR-TRAINING"
+       "RMR-HANDOVERREPORT")
       ("SUSTAINABILITY" "RMR-FABRIC RMR-UVALUES RMR-THERMBRIDGE RMR-ENERGYDEMAND"
        "RMR-CARBON RMR-PV RMR-WATER RMR-DAYLIGHT RMR-OVERHEAT RMR-LZC"
        "RMR-EMBODIED RMR-ESREPORT")
@@ -9411,7 +9465,7 @@
     (progn
       (princ (strcat "\nWritten: " path))
       (princ (strcat "\n" (itoa count)
-                     " commands across 21 pull-down sections."))
+                     " commands across 22 pull-down sections."))
       (princ "\nLoad it with MENULOAD, or CUILOAD for newer builds.")
     )
     (princ "\nCould not write the menu file.")
@@ -10726,6 +10780,11 @@
   (princ)
 )
 
+
+;;; =====================================================================
+;;; PRO 17.0 HANDOVER AND AFTERCARE SUITE
+;;; Handover, O&M, defects, warranties, aftercare, as-builts and training.
+;;; =====================================================================
 
 ;;; =====================================================================
 ;;; PRO 16.0 PROCUREMENT AND CONTRACT SUITE
@@ -15238,6 +15297,647 @@
       )
       (if (RMR:WriteLines path lines)
         (princ (strcat "\nProcurement report written: " path))
+        (princ "\nCould not write the report.")
+      )
+    )
+  )
+  (princ)
+)
+
+;;; ============================================================================
+;;; 17.0 HANDOVER AND AFTERCARE SUITE - editable tables
+;;; ============================================================================
+
+(setq *RMR-HANDOVER-SPECS*
+  '(
+    ("OM"      "Operation and maintenance manual" "Facilities"    "Bound, indexed" "One per system with the as-installed data")
+    ("ASBUILT" "As-built drawings"                "Design team"  "PDF and DWG"    "Marked up from the installed works")
+    ("HSFILE"  "Health and safety file"           "Principal designer" "CDM 2015" "Handed to the client under regulation 12")
+    ("EPC"     "Energy performance certificate"   "Assessor"     "Lodged"         "Registered and displayed")
+    ("WARRANTY" "Warranty pack"                   "Contractor"   "Signed"         "Guarantees, insurance and bonds")
+    ("TRAINING" "Training records"                "Contractor"   "Attendance"     "Signed by every operator")
+    ("SPARES"  "Spares and attic stock"           "Contractor"   "Schedule"       "Handed over with the keys")
+    ("KEYS"    "Keys and access"                  "Contractor"   "Register"       "Every key accounted for")
+  )
+)
+
+(setq *RMR-OM-SPECS*
+  '(
+    ("01" "Introduction and project data"      "Architect"     "Six pages, the building in brief")
+    ("02" "Fabric and finishes"                "Architect"     "Cleaning and repair of every finish")
+    ("03" "Structure"                          "Engineer"      "Loads, movement joints and prohibitions")
+    ("04" "Mechanical services"                "M&E engineer"  "Plant, controls and seasonal regimes")
+    ("05" "Electrical services"                "M&E engineer"  "Distribution, protection and testing")
+    ("06" "External works and drainage"        "Civil engineer" "Gullies, attenuation and landscape care")
+  )
+)
+
+(setq *RMR-DEFECT-SPECS*
+  '(
+    ("STRUCT" "Structure"        "Crack, movement or water penetration"  "14" "Structural engineer to inspect")
+    ("ROOF"   "Roofing"          "Leak, blister or failed detail"        "7"  "Maker to attend with the warranty")
+    ("GLAZE"  "Glazing"          "Failed seal, condensation or draught"  "14" "Check the unit and the frame")
+    ("MEP"    "Services"         "Plant fault, control or balancing"     "2"  "Reactive, log the call out")
+    ("FINISH" "Finishes"         "Damage, shrinkage or poor workmanship" "21" "Cosmetic, agreed with the client")
+    ("EXT"    "External works"   "Paving, drainage or boundary"          "14" "Check falls and levels")
+    ("DOOR"   "Doors and ironmongery" "Alignment, closing or security"   "7"  "Adjust before replacing")
+  )
+)
+
+(setq *RMR-WARRANTY-SPECS*
+  '(
+    ("ROOF"     "Single ply roof"        "20" "Maker and installer, insurance backed")
+    ("GLAZE"    "Glazing units"          "10" "Sealed unit and frame, both warranted")
+    ("MEP"      "Mechanical plant"       "12" "Parts and labour, service condition")
+    ("LIFT"     "Lift installation"      "12" "Full maintenance contract")
+    ("STRUCT"   "Structural frame"       "60" "Design life, latent defect cover")
+    ("EXT"      "External works"         "5"  "Paving and drainage, settlement")
+    ("FINISH"   "Decorations"            "2"  "Internal paint and sealants")
+  )
+)
+
+(setq *RMR-CARE-SPECS*
+  '(
+    ("1"  "First month walk round"    "Contractor and client" "Snagging close out")
+    ("3"  "Seasonal review"           "Facilities"            "Heating and cooling regimes")
+    ("6"  "Half year inspection"      "Contractor"            "Defects and meter readings")
+    ("9"  "Pre winter check"          "Facilities"            "Drainage, gutters and frost protection")
+    ("11" "End of defects survey"     "Contractor and client" "Schedule the making good")
+    ("12" "Defects period ends"       "Contract administrator" "Final certificate and retention release")
+  )
+)
+
+(setq *RMR-ASBUILT-SPECS*
+  '(
+    ("ARCH"  "Architectural"  "24" "Plans, sections, elevations and details")
+    ("STRUCT" "Structural"    "12" "Foundations, frame and slabs")
+    ("MEP"   "Mechanical and electrical" "18" "Plant rooms, risers and routes")
+    ("CIVIL" "Civil and drainage" "9"  "Levels, gullies and attenuation")
+    ("LAND"  "Landscape"      "4"  "Planting, paving and boundaries")
+  )
+)
+
+(setq *RMR-TRAINING-SPECS*
+  '(
+    ("HEAT"   "Heating and controls"   "Facilities" "4"  "Seasonal changeover and set points")
+    ("VENT"   "Ventilation plant"      "Facilities" "3"  "Filters, belts and dampers")
+    ("ELEC"   "Electrical distribution" "Facilities" "2" "Isolation and safe switching")
+    ("LIFT"   "Lift operation"         "Facilities" "2"  "Entrapment procedure and reset")
+    ("DRAIN"  "Drainage and gullies"   "Grounds"    "2"  "Cleaning and jetting")
+    ("FIRE"   "Fire systems"           "All staff"  "1"  "Call points, extinguishers and drills")
+  )
+)
+
+(setq *RMR-HO-CHECK*
+  '(
+    ("01" "As-built drawings issued"        "Practical completion" "Signed by the design team")
+    ("02" "O&M manuals handed over"         "Practical completion" "Indexed and complete")
+    ("03" "Health and safety file"          "Practical completion" "CDM 2015 regulation 12")
+    ("04" "Warranties and guarantees"       "Practical completion" "Registered with the makers")
+    ("05" "Training complete"               "Handover"             "Attendance signed")
+    ("06" "Spares and attic stock"          "Handover"             "Scheduled and counted")
+    ("07" "Keys and access control"         "Handover"             "Register reconciled")
+    ("08" "Meter readings and utilities"    "Handover"             "Transferred to the client")
+    ("09" "Defects period opened"           "Handover"             "12 months from the certificate")
+    ("10" "Aftercare visits booked"         "Handover"             "Dates agreed in writing")
+  )
+)
+
+;;; Session registers for the aftercare report.
+(setq *RMR-DEFECT-LOG* nil)
+(setq *RMR-HANDOVER-LOG* nil)
+
+;;; ----------------------------------------------------------------------------
+;;; Helpers: warranty dates and handover arithmetic
+;;; ----------------------------------------------------------------------------
+(defun RMR:AddYears (date years / year)
+  ;; 2026-09-30 plus 20 years -> 2046-09-30
+  (setq year (atoi (substr date 1 4)))
+  (strcat (itoa (+ year years)) (substr date 5))
+)
+
+(defun RMR:YearsBetween (from to / a b)
+  (if (and from to)
+    (- (atoi (substr to 1 4)) (atoi (substr from 1 4)))
+    0
+  )
+)
+
+(defun RMR:WarrantyEnd (element start / spec years)
+  (setq spec (RMR:TableSpec element *RMR-WARRANTY-SPECS*))
+  (setq years (if spec (atoi (nth 2 spec)) 0))
+  (RMR:AddYears start years)
+)
+
+(defun RMR:DefectDays (code / spec)
+  (setq spec (RMR:TableSpec code *RMR-DEFECT-SPECS*))
+  (if spec (atoi (nth 3 spec)) 14)
+)
+;;; ----------------------------------------------------------------------------
+;;; 1. Handover checklist with sign off
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-HANDOVER (/ keys type spec base s rows row head colw cy done
+                       signed)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-HANDOVER-SPECS*))
+  (setq type (RMR:PromptKeyword "Handover item" keys "OM"))
+  (setq spec (RMR:TableSpec type *RMR-HANDOVER-SPECS*))
+  (if spec
+    (progn
+      (setq rows '())
+      (setq done 0)
+      (foreach row *RMR-HO-CHECK*
+        (setq signed (RMR:YesP
+                       (RMR:PromptYesNo (strcat (nth 1 row) " - complete?")
+                                        "No")))
+        (if signed (setq done (1+ done)))
+        (setq rows (append rows
+                       (list (list (nth 0 row) (nth 1 row) (nth 2 row)
+                                   (if signed "YES" "NO")))))
+      )
+      (setq base (getpoint "\nTop-left corner of the handover checklist: "))
+      (if base
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (RMR:Text base
+                    (strcat "HANDOVER CHECKLIST  |  " (nth 1 spec)) (* 3.2 s)
+                    "RMR-HEAD" "RMR-HO-CERT" *RMR-BRAND-TERRA*)
+          (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                    (strcat (nth 1 spec) "  |  responsible: " (nth 2 spec)
+                            "  |  evidence: " (nth 3 spec))
+                    (* 1.9 s) "RMR-NOTE" "RMR-HO-CERT" *RMR-BRAND-SLATE*)
+          (setq head (list "REF" "ITEM" "STAGE" "DONE"))
+          (setq colw (list (* 14.0 s) (* 88.0 s) (* 44.0 s) (* 20.0 s)))
+          (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                                 rows nil s))
+          (RMR:Text (RMR:PT+ base 0.0 (- cy (* 9.0 s)))
+                    (strcat (itoa done) " OF " (itoa (length rows))
+                            " COMPLETE  |  " (if (= done (length rows))
+                                                 "READY TO HAND OVER"
+                                               "OUTSTANDING ITEMS"))
+                    (* 3.0 s) "RMR-NUMBER" "RMR-HO-CERT"
+                    (if (= done (length rows)) *RMR-BRAND-TEAL*
+                      *RMR-BRAND-TERRA*))
+          (RMR:Line (RMR:PT+ base 0.0 (- cy (* 20.0 s)))
+                    (RMR:PT+ base (* 80.0 s) (- cy (* 20.0 s)))
+                    "RMR-HO-CERT" *RMR-BRAND-SLATE*)
+          (RMR:Text (RMR:PT+ base 0.0 (- cy (* 24.0 s)))
+                    "signed for the contractor" (* 1.9 s) "RMR-NOTE"
+                    "RMR-HO-CERT" *RMR-BRAND-SLATE*)
+          (RMR:Line (RMR:PT+ base (* 100.0 s) (- cy (* 20.0 s)))
+                    (RMR:PT+ base (* 176.0 s) (- cy (* 20.0 s)))
+                    "RMR-HO-CERT" *RMR-BRAND-SLATE*)
+          (RMR:Text (RMR:PT+ base (* 100.0 s) (- cy (* 24.0 s)))
+                    "signed for the client" (* 1.9 s) "RMR-NOTE"
+                    "RMR-HO-CERT" *RMR-BRAND-SLATE*)
+          (princ (strcat "\nHandover checklist " type ": " (itoa done) " of "
+                         (itoa (length rows)) " complete."))
+          (setq *RMR-HANDOVER-LOG*
+            (append *RMR-HANDOVER-LOG*
+                    (list (list type (itoa done) (itoa (length rows))
+                                (nth 1 spec)))))
+        )
+      )
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 2. O&M manual index
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-OMMANUAL (/ base s rows row head colw cy pages)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (foreach row *RMR-OM-SPECS*
+    (setq rows (append rows
+                   (list (list (nth 0 row) (nth 1 row) (nth 2 row)
+                               (nth 3 row)))))
+  )
+  (setq base (getpoint "\nTop-left corner of the O&M index: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "OPERATION AND MAINTENANCE INDEX  |  RMR-OMMANUAL" (* 3.2 s)
+                "RMR-HEAD" "RMR-HO-MANUAL" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                (strcat "Project: " (RMR:ProjectValue "PROJECT" "")
+                        "  |  prepared " (RMR:TodayDate) "  |  "
+                        (itoa (length rows)) " sections")
+                (* 1.9 s) "RMR-NOTE" "RMR-HO-MANUAL" *RMR-BRAND-SLATE*)
+      (setq head (list "NO" "SECTION" "AUTHOR" "SCOPE"))
+      (setq colw (list (* 12.0 s) (* 58.0 s) (* 34.0 s) (* 62.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (setq pages 0)
+      (foreach row *RMR-HO-CHECK*
+        (setq pages (+ pages 1))
+      )
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 9.0 s)))
+                (strcat "Every section carries the as-installed data, the "
+                        "commissioning record and the safe system of work")
+                (* 1.9 s) "RMR-BODY" "RMR-HO-MANUAL" *RMR-BRAND-INK*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 15.0 s)))
+                "the index is reissued whenever a system is altered"
+                (* 1.8 s) "RMR-MARK" "RMR-HO-MANUAL" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nO&M index: " (itoa (length rows)) " sections."))
+      (setq *RMR-HANDOVER-LOG*
+        (append *RMR-HANDOVER-LOG*
+                (list (list "OMMANUAL" (itoa (length rows)) "sections" ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 3. Defect notice
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-DEFECT (/ keys code spec base s w h ref days item desc
+                     witness)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-DEFECT-SPECS*))
+  (setq code (RMR:PromptKeyword "Defect category" keys "ROOF"))
+  (setq spec (RMR:TableSpec code *RMR-DEFECT-SPECS*))
+  (if spec
+    (progn
+      (setq ref (strcat "D-" (RMR:PadZeros (1+ (length *RMR-DEFECT-LOG*)) 3)))
+      (setq item (RMR:PromptText "Location or element" "ROOF LIGHT RL-04"))
+      (setq desc (RMR:PromptText "What is wrong"
+                                 (nth 2 spec)))
+      (setq days (atoi (nth 3 spec)))
+      (setq base (getpoint "\nBottom-left of the defect notice: "))
+      (if base
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (setq w (* 120.0 s))
+          (setq h (* 58.0 s))
+          (RMR:Rect base w h "RMR-HO-DEFECT" *RMR-BRAND-SLATE*)
+          (RMR:Solid (RMR:PT+ base 0.0 (* 48.0 s)) w (* 10.0 s) "RMR-HO-DEFECT"
+                     *RMR-BRAND-TERRA*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 51.0 s))
+                    (strcat ref "  |  " (nth 1 spec) "  |  attend within "
+                            (itoa days) " days")
+                    (* 2.4 s) "RMR-HEAD" "RMR-HO-DEFECT" *RMR-BRAND-SAND*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 40.0 s)) (RMR:Shorten item 34)
+                    (* 3.0 s) "RMR-LABEL" "RMR-HO-DEFECT" *RMR-BRAND-INK*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 34.0 s)) (RMR:Shorten desc 42)
+                    (* 2.2 s) "RMR-BODY" "RMR-HO-DEFECT" *RMR-BRAND-INK*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 27.0 s))
+                    (strcat "Raised " (RMR:TodayDate) "  |  action: "
+                            (nth 3 spec))
+                    (* 2.0 s) "RMR-NOTE" "RMR-HO-DEFECT" *RMR-BRAND-SLATE*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 22.0 s))
+                    (strcat "Warranty cover through "
+                            (RMR:WarrantyEnd "ROOF" (RMR:TodayDate)))
+                    (* 2.0 s) "RMR-NUMBER" "RMR-HO-DEFECT" *RMR-BRAND-TEAL*)
+          (RMR:Line (RMR:PT+ base (* 3.0 s) (* 16.0 s))
+                    (RMR:PT+ base (- w (* 3.0 s)) (* 16.0 s))
+                    "RMR-HO-DEFECT" *RMR-BRAND-SLATE*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 11.0 s))
+                    "Rectification and date:" (* 2.0 s) "RMR-HEAD"
+                    "RMR-HO-DEFECT" *RMR-BRAND-TERRA*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 4.0 s))
+                    (strcat "OPEN  |  logged " (RMR:TodayDate) "  |  "
+                            (itoa (1+ (length *RMR-DEFECT-LOG*)))
+                            " notices this session")
+                    (* 1.8 s) "RMR-MARK" "RMR-HO-DEFECT" *RMR-BRAND-SLATE*)
+          (setq *RMR-DEFECT-LOG*
+            (append *RMR-DEFECT-LOG*
+                    (list (list ref code item (itoa days)))))
+          (princ (strcat "\n" ref " raised: " (nth 1 spec) ", attend within "
+                         (itoa days) " days."))
+        )
+      )
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 4. Defect register with the status arithmetic
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-DEFECTLOG (/ base s rows row head colw cy open overdue path lines)
+  (RMR:EnsureReady)
+  (if (not *RMR-DEFECT-LOG*)
+    (princ "\nNo defects this session: the register below is a specimen.")
+  )
+  (setq rows '())
+  (foreach row *RMR-DEFECT-LOG*
+    (setq rows (append rows
+                   (list (list (nth 0 row) (nth 1 row) (RMR:Shorten (nth 2 row) 26)
+                               (itoa (RMR:DefectDays (nth 1 row))) "OPEN"))))
+  )
+  (if (not rows)
+    (setq rows (list (list "D-001" "ROOF" "ROOF LIGHT RL-04" "7" "OPEN")))
+  )
+  (setq open (length rows))
+  (setq overdue 0)
+  (foreach row rows
+    (if (= (RMR:DueStatus (RMR:TodayYearMonth)) "OVERDUE")
+      (setq overdue (1+ overdue))
+    )
+  )
+  (setq base (getpoint "\nTop-left corner of the defect register: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "DEFECT REGISTER  |  RMR-DEFECTLOG" (* 3.2 s) "RMR-HEAD"
+                "RMR-HO-DEFECT" *RMR-BRAND-TERRA*)
+      (setq head (list "REF" "CATEGORY" "LOCATION" "DAYS" "STATUS"))
+      (setq colw (list (* 20.0 s) (* 26.0 s) (* 62.0 s) (* 16.0 s)
+                       (* 24.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -6.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 8.0 s)))
+                (strcat (itoa open) " OPEN  |  " (itoa overdue)
+                        " OVERDUE  |  the period runs 12 months from the "
+                        "certificate")
+                (* 1.9 s) "RMR-NUMBER" "RMR-HO-DEFECT" *RMR-BRAND-SLATE*)
+      (setq path (getfiled "Export the defect register" "RooMNRooF_Defect_Register"
+                           "csv" 1))
+      (if path
+        (progn
+          (setq lines (list "REF,CATEGORY,LOCATION,RESPONSE_DAYS,STATUS"))
+          (foreach row rows
+            (setq lines (append lines
+                            (list (strcat (nth 0 row) "," (nth 1 row) ","
+                                          (nth 2 row) "," (nth 3 row) ","
+                                          (nth 4 row))))))
+          (if (RMR:WriteLines path lines)
+            (princ (strcat "\nRegister exported: " path))
+            (princ "\nCould not write the register.")
+          )
+        )
+      )
+      (setq *RMR-HANDOVER-LOG*
+        (append *RMR-HANDOVER-LOG*
+                (list (list "DEFECTLOG" (itoa open) "open" ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 5. Warranty register
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-WARRANTY (/ base s rows row head colw cy start end years)
+  (RMR:EnsureReady)
+  (setq start (RMR:PromptText "Practical completion date" (RMR:TodayDate)))
+  (setq rows '())
+  (foreach row *RMR-WARRANTY-SPECS*
+    (setq years (atoi (nth 2 row)))
+    (setq end (RMR:WarrantyEnd (nth 0 row) start))
+    (setq rows (append rows
+                   (list (list (nth 0 row) (nth 1 row) (nth 2 row) end
+                               (if (> years 12) "STRUCTURAL" "PARTS")))))
+  )
+  (setq base (getpoint "\nTop-left corner of the warranty register: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "WARRANTY AND GUARANTEE REGISTER  |  RMR-WARRANTY"
+                (* 3.2 s) "RMR-HEAD" "RMR-HO-WARRANTY" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                (strcat "Practical completion " start
+                        "  |  every date below is calculated from the table")
+                (* 1.9 s) "RMR-NOTE" "RMR-HO-WARRANTY" *RMR-BRAND-SLATE*)
+      (setq head (list "ELEMENT" "COVER" "YEARS" "EXPIRES" "TYPE"))
+      (setq colw (list (* 20.0 s) (* 52.0 s) (* 16.0 s) (* 28.0 s)
+                       (* 28.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 9.0 s)))
+                (strcat "longest cover " (RMR:Num (apply 'max
+                                                       (mapcar '(lambda (r)
+                                                                  (atoi (nth 2 r)))
+                                                               *RMR-WARRANTY-SPECS*))
+                                                  0)
+                        " years, to "
+                        (RMR:WarrantyEnd "STRUCT" start)
+                        "  |  " (itoa (RMR:YearsBetween start
+                                                       (RMR:WarrantyEnd
+                                                         "STRUCT" start)))
+                        " years from handover  |  register the makers' "
+                        "certificates before the final certificate")
+                (* 1.9 s) "RMR-NOTE" "RMR-HO-WARRANTY" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nWarranty register: " (itoa (length rows))
+                     " elements from " start "."))
+      (setq *RMR-HANDOVER-LOG*
+        (append *RMR-HANDOVER-LOG*
+                (list (list "WARRANTY" (itoa (length rows)) start ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 6. Aftercare visit schedule
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-AFTERCARE (/ base s rows row head colw cy start ym dates i x)
+  (RMR:EnsureReady)
+  (setq start (RMR:PromptText "Handover date" (RMR:TodayDate)))
+  (setq base (getpoint "\nTop-left corner of the aftercare schedule: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (setq i 0)
+      (RMR:Text base "AFTERCARE VISIT SCHEDULE  |  RMR-AFTERCARE" (* 3.2 s)
+                "RMR-HEAD" "RMR-HO-CARE" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                (strcat "Handover " start
+                        "  |  the twelve month defects period, month by month")
+                (* 1.9 s) "RMR-NOTE" "RMR-HO-CARE" *RMR-BRAND-SLATE*)
+      ;; a simple twelve month band with the visit months marked
+      (setq ym (RMR:YearMonth start))
+      (while (< i 12)
+        (setq x (+ (car base) (* i 14.0 s)))
+        (RMR:Rect (list x (+ (cadr base) (* -22.0 s))) (* 13.0 s) (* 8.0 s)
+                  "RMR-HO-CARE" *RMR-BRAND-SLATE*)
+        (RMR:Text (list (+ x (* 1.5 s)) (+ (cadr base) (* -19.5 s)) 0.0)
+                  (RMR:MonthText (RMR:AddMonths ym i))
+                  (* 1.5 s) "RMR-NUMBER" "RMR-HO-CARE" *RMR-BRAND-SLATE*)
+        (setq i (1+ i))
+      )
+      (setq rows '())
+      (foreach row *RMR-CARE-SPECS*
+        (setq ym (RMR:AddMonths (RMR:YearMonth start) (atoi (nth 0 row))))
+        (setq rows (append rows
+                       (list (list (nth 0 row) (nth 1 row) (RMR:MonthText ym)
+                                   (nth 2 row) (nth 3 row)))))
+      )
+      (setq head (list "MONTH" "VISIT" "DATE" "WHO" "PURPOSE"))
+      (setq colw (list (* 14.0 s) (* 46.0 s) (* 24.0 s) (* 44.0 s)
+                       (* 60.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -34.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 9.0 s)))
+                "six visits across the year  |  the last one releases the retention"
+                (* 1.9 s) "RMR-NOTE" "RMR-HO-CARE" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nAftercare schedule: " (itoa (length rows))
+                     " visits from " start "."))
+      (setq *RMR-HANDOVER-LOG*
+        (append *RMR-HANDOVER-LOG*
+                (list (list "AFTERCARE" (itoa (length rows)) start ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 7. As-built transmittal
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-ASBUILT (/ base s rows row head colw cy total drg)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq total 0)
+  (setq drg 0)
+  (foreach row *RMR-ASBUILT-SPECS*
+    (setq drg (atoi (nth 2 row)))
+    (setq total (+ total drg))
+    (setq rows (append rows
+                   (list (list (nth 0 row) (nth 1 row) (nth 2 row)
+                               (RMR:TodayDate)))))
+  )
+  (setq base (getpoint "\nTop-left corner of the as-built transmittal: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "AS-BUILT TRANSMITTAL  |  RMR-ASBUILT" (* 3.2 s)
+                "RMR-HEAD" "RMR-HO-ASBUILT" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                (strcat "Transmittal AB-01 to "
+                        (RMR:ProjectValue "CLIENT" "the client") "  |  "
+                        (RMR:TodayDate))
+                (* 1.9 s) "RMR-NOTE" "RMR-HO-ASBUILT" *RMR-BRAND-SLATE*)
+      (setq head (list "DISCIPLINE" "SUITE" "SHEETS" "ISSUED"))
+      (setq colw (list (* 22.0 s) (* 60.0 s) (* 22.0 s) (* 30.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 9.0 s)))
+                (strcat (itoa total) " SHEETS  |  "
+                        (itoa (length rows)) " DISCIPLINES  |  PDF AND DWG")
+                (* 3.0 s) "RMR-NUMBER" "RMR-HO-ASBUILT" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 16.0 s)))
+                "marked up from the installed works and signed by the site manager"
+                (* 1.9 s) "RMR-NOTE" "RMR-HO-ASBUILT" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nAs-built transmittal: " (itoa total) " sheets."))
+      (setq *RMR-HANDOVER-LOG*
+        (append *RMR-HANDOVER-LOG*
+                (list (list "ASBUILT" (itoa total) "sheets" ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 8. Training matrix
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-TRAINING (/ base s rows row head colw cy people hours)
+  (RMR:EnsureReady)
+  (setq people (RMR:PromptInt "How many operators to train" 4))
+  (setq rows '())
+  (setq hours 0)
+  (foreach row *RMR-TRAINING-SPECS*
+    (setq hours (+ hours (atoi (nth 3 row))))
+    (setq rows (append rows
+                   (list (list (nth 0 row) (nth 1 row) (nth 2 row)
+                               (nth 3 row)
+                               (strcat (itoa people) " signed")))))
+  )
+  (setq base (getpoint "\nTop-left corner of the training matrix: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "TRAINING MATRIX  |  RMR-TRAINING" (* 3.2 s) "RMR-HEAD"
+                "RMR-HO-TRAIN" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                (strcat (itoa people) " operators  |  " (itoa (length rows))
+                        " sessions  |  " (itoa hours) " hours in total")
+                (* 1.9 s) "RMR-NOTE" "RMR-HO-TRAIN" *RMR-BRAND-SLATE*)
+      (setq head (list "REF" "SESSION" "AUDIENCE" "HRS" "ATTENDANCE"))
+      (setq colw (list (* 16.0 s) (* 58.0 s) (* 34.0 s) (* 14.0 s)
+                       (* 34.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 9.0 s)))
+                (strcat "attendance sheets kept with the O&M manual  |  "
+                        (itoa (* people hours)) " operator hours in total")
+                (* 1.9 s) "RMR-NOTE" "RMR-HO-TRAIN" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nTraining matrix: " (itoa (length rows)) " sessions, "
+                     (itoa hours) " hours."))
+      (setq *RMR-HANDOVER-LOG*
+        (append *RMR-HANDOVER-LOG*
+                (list (list "TRAINING" (itoa hours) "hours" ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 9. Aftercare report
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-HANDOVERREPORT (/ path lines row)
+  (RMR:EnsureReady)
+  (princ "\nRooMNRooF handover and aftercare report.")
+  (setq path (getfiled "Save the aftercare report"
+                       "RooMNRooF_Handover_Report.txt" "txt" 1))
+  (if path
+    (progn
+      (setq lines (list "RooMNRooF HANDOVER AND AFTERCARE REPORT"
+                        (strcat "Project: " (RMR:ProjectValue "PROJECT" ""))
+                        (strcat "Client: " (RMR:ProjectValue "CLIENT" ""))
+                        (strcat "Date: " (RMR:TodayDate))
+                        ""
+                        "HANDOVER PACKAGE"))
+      (foreach row *RMR-HANDOVER-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 10)
+                                      (RMR:PadRight (nth 1 row) 38)
+                                      (RMR:PadRight (nth 2 row) 20)
+                                      (nth 3 row))))))
+      (setq lines (append lines (list "" "O&M MANUAL")))
+      (foreach row *RMR-OM-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (nth 0 row) "  "
+                                      (RMR:PadRight (nth 1 row) 36)
+                                      (nth 2 row))))))
+      (setq lines (append lines (list "" "WARRANTIES")))
+      (foreach row *RMR-WARRANTY-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 9)
+                                      (RMR:PadRight (nth 1 row) 26)
+                                      (nth 2 row) " years  from "
+                                      (RMR:TodayDate))))))
+      (setq lines (append lines (list "" "AFTERCARE VISITS")))
+      (foreach row *RMR-CARE-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  month " (RMR:PadRight (nth 0 row) 4)
+                                      (nth 1 row))))))
+      (setq lines (append lines (list "" "WORK THIS SESSION")))
+      (if *RMR-HANDOVER-LOG*
+        (progn
+          (foreach row *RMR-HANDOVER-LOG*
+            (setq lines (append lines
+                            (list (strcat "  " (RMR:PadRight (nth 0 row) 12)
+                                          (RMR:PadRight (nth 1 row) 14)
+                                          (RMR:PadRight (nth 2 row) 14)
+                                          (nth 3 row))))))
+        )
+        (setq lines (append lines (list "  Nothing recorded in this session.")))
+      )
+      (if *RMR-DEFECT-LOG*
+        (progn
+          (setq lines (append lines (list "" "DEFECTS RAISED")))
+          (foreach row *RMR-DEFECT-LOG*
+            (setq lines (append lines
+                            (list (strcat "  " (RMR:PadRight (nth 0 row) 9)
+                                          (RMR:PadRight (nth 1 row) 10)
+                                          (nth 2 row) "  attend in "
+                                          (nth 3 row) " days")))))
+        )
+      )
+      (if (RMR:WriteLines path lines)
+        (princ (strcat "\nHandover report written: " path))
         (princ "\nCould not write the report.")
       )
     )

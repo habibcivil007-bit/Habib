@@ -1,4 +1,4 @@
-# RooMNRooF PRO 2D AutoCAD Standard — 16.0 PROCUREMENT AND CONTRACT SUITE
+# RooMNRooF PRO 2D AutoCAD Standard — 17.0 HANDOVER AND AFTERCARE SUITE
 
 `RooMNRooF_Master.lsp` is a professional, metric AutoLISP generator for a modern
 consultant 2D CAD standard. It creates a consistent visual system rather than only a
@@ -73,9 +73,14 @@ the lowest bid, a tender assessment matrix, requests for information with a
 query register and CSV export, an issue and transmittal register, contract
 data sheets with retention and liquidated damages, change control records
 and a procurement report, all on a new **PROCUREMENT** layer group
-`RMR-PR-`).
+`RMR-PR-`) plus the 17.0 handover and aftercare suite (a signed handover
+checklist, an O&M manual index, defect notices and a defect register with
+CSV export, a warranty register whose expiry dates are calculated from
+practical completion, a twelve month aftercare visit schedule, an as-built
+transmittal, a training matrix and a handover report, all on a new
+**HANDOVER** layer group `RMR-HO-`).
 
-Version string inside the LISP: `*RMR-VERSION* = "16.0 PROCUREMENT AND CONTRACT SUITE"`.
+Version string inside the LISP: `*RMR-VERSION* = "17.0 HANDOVER AND AFTERCARE SUITE"`.
 
 ## Package contents
 
@@ -111,6 +116,8 @@ Version string inside the LISP: `*RMR-VERSION* = "16.0 PROCUREMENT AND CONTRACT 
 | `preview/RooMNRooF_PRO_Site_Civil_Infrastructure_Suite.dxf` | A1 sheet showing the 15.0 site and civil suite: a road corridor with offset kerb lines and a kerb section, the road type table, a longitudinal profile with its chainages and levels, contours over a site with a cut and fill section, a drainage run with its invert schedule, manholes, a gully run, two paving bonds, the external works schedule with its total, |
 | `preview/RooMNRooF_PRO_Site_Civil_Infrastructure_Suite.png` | Rendered site and civil sheet. |
 | `preview/RooMNRooF_PRO_Procurement_Contract_Suite.png` | Rendered procurement and contract sheet. |
+| `preview/RooMNRooF_PRO_Handover_Aftercare_Suite.dxf` | A1 sheet showing the 17.0 handover suite: the handover checklist with its sign-off boxes, the O&M manual index, a defect notice beside the category table, the warranty register with calculated expiry dates, the twelve month aftercare band, the as-built transmittal over the training matrix, and the handover report with its contents counts. |
+| `preview/RooMNRooF_PRO_Handover_Aftercare_Suite.png` | Rendered handover and aftercare sheet. |
 | `preview/RooMNRooF_PRO_Procurement_Contract_Suite.dxf` | A1 sheet showing the 16.0 procurement suite: a tender package cover beside the lot table, the procurement programme with its bar chart, a priced bill of quantities with its total, a tender comparison chart with the cost bands, the assessment matrix, an RFI card beside the query table, the issue register with a transmittal slip, contract data with its damages and retention, and the change record beside the procurement report. |
 | `tools/rmr_lint.py` | Standalone static checker that validates the LISP structure before delivery. |
 | `tools/make_preview_dxf.py` | Regenerates the preview DXF/PNGs directly from the LISP data tables (needs `ezdxf`, `matplotlib`). |
@@ -131,7 +138,7 @@ inside AutoCAD by loading the LISP and running `RMR-SAVE-TEMPLATE`.
 additionally refreshes the RMR-owned text styles to the PRO font stack; set
 `*RMR-FORCE-STYLE-REFRESH*` to `T` to force the same refresh from `RMR-MASTER`.
 
-## Command reference (188 commands)
+## Command reference (197 commands)
 
 ### Setup, palette and templates
 | Command | What it does |
@@ -277,7 +284,7 @@ additionally refreshes the RMR-owned text styles to the PRO font stack; set
 | Command | What it does |
 | --- | --- |
 | `RMR-ALIAS` | Discovers every `C:RMR-*` command from the symbol table, registers a short alias for each one (`RMR-AXO` → `RAXO`) with `vlax-add-cmd`, and writes ready-to-paste lines to `RooMNRooF.pgp`. Because the list is discovered at run time it can never fall out of step with the code. |
-| `RMR-TOOLPALETTE` | Writes `RooMNRooF.mnu`: a pull-down menu with 22 sections — one per suite, covering all 188 commands — plus a floating toolbar. Load it with `MENULOAD` (or `CUILOAD` on newer builds). |
+| `RMR-TOOLPALETTE` | Writes `RooMNRooF.mnu`: a pull-down menu with 23 sections — one per suite, covering all 197 commands — plus a floating toolbar. Load it with `MENULOAD` (or `CUILOAD` on newer builds). |
 | `RMR-AUTO` | Runs the scripted sequence in `*RMR-AUTO-SEQUENCE*` (build the standard, set the scale, force ByLayer, write the drawing properties, audit stray layers, write the aliases, purge and audit) and writes `RooMNRooF_Automation_Log.txt` beside the drawing. |
 | `RMR-BATCH` | Picks any drawing in a folder, asks which commands to run, and writes `RooMNRooF-Batch.scr` that opens every `.dwg` in that folder, runs the steps and saves and closes. Review it first, then run it with `SCRIPT`. |
 
@@ -367,6 +374,19 @@ additionally refreshes the RMR-owned text styles to the PRO font stack; set
 | `RMR-CONTRACT` | Contract data sheet from `*RMR-CONTRACT-SPECS*`: contract sum, retention, period, liquidated damages per week and the damages cap, with the retention held and the cap in money. |
 | `RMR-CHANGE` | Change control record from `*RMR-CHANGE-SPECS*`: the base value, overhead and profit, the net effect and the time impact in days. |
 | `RMR-PROCREPORT` | Procurement report: the package, activity, bill rate and change tables beside everything `*RMR-PROC-LOG*` recorded, written to a text file. |
+
+### Handover and aftercare suite (new in 17.0)
+| Command | What it does |
+| --- | --- |
+| `RMR-HANDOVER` | Handover checklist for one package item from `*RMR-HANDOVER-SPECS*`: asks complete or not for all ten `*RMR-HO-CHECK*` items, draws the checklist with the responsible party and the evidence, counts what is done, reports `READY TO HAND OVER` or `OUTSTANDING ITEMS` and adds sign-off lines. |
+| `RMR-OMMANUAL` | O&M manual index from `*RMR-OM-SPECS*`: section number, title, author and scope, drawn as a documentation table with the project data. |
+| `RMR-DEFECT` | Defect notice from `*RMR-DEFECT-SPECS*`: numbered `D-001` upward, with the location, the description, the response time from the table and the warranty end date calculated from today. |
+| `RMR-DEFECTLOG` | Defect register: every notice raised this session with its category, location, response days (re-read from the table) and status, plus a CSV export. |
+| `RMR-WARRANTY` | Warranty register: every element in `*RMR-WARRANTY-SPECS*` with its cover in years and the expiry date calculated from the practical completion date you enter. |
+| `RMR-AFTERCARE` | Aftercare visit schedule: a twelve month band plus the six visits in `*RMR-CARE-SPECS*`, each dated by real month arithmetic from the handover date, ending with the retention release. |
+| `RMR-ASBUILT` | As-built transmittal from `*RMR-ASBUILT-SPECS*`: discipline, suite and sheet count, totalled and dated, for the record set. |
+| `RMR-TRAINING` | Training matrix from `*RMR-TRAINING-SPECS*`: session, audience, hours and attendance, with the operator hours totalled. |
+| `RMR-HANDOVERREPORT` | Handover and aftercare report: the package, O&M, warranty and aftercare tables beside everything `*RMR-HANDOVER-LOG*` recorded, the defects raised and the month the period ends, written to a text file. |
 
 ### Facility management suite (new in 13.0)
 | Command | What it does |
@@ -523,6 +543,19 @@ All visual data lives in plain editable tables near the top of the LISP:
   forms including JCT, NEC4 and DOM/2
 - `*RMR-CHANGE-SPECS*` — `(Ref Title LeadDays Note)`, 6 change types
 - `*RMR-ISSUE-SPECS*` — `(Type Title Size Purpose)`, 6 document types
+- `*RMR-HANDOVER-SPECS*` — `(Ref Item Responsible Format Note)`, 8 handover
+  package items
+- `*RMR-OM-SPECS*` — `(No Section Author Scope)`, 6 O&M manual sections
+- `*RMR-DEFECT-SPECS*` — `(Code Category Description ResponseDays Action)`,
+  7 defect categories
+- `*RMR-WARRANTY-SPECS*` — `(Element Cover Years Basis)`, 7 warranties from
+  2 to 60 years
+- `*RMR-CARE-SPECS*` — `(Month Visit Who Purpose)`, 6 aftercare visits
+- `*RMR-ASBUILT-SPECS*` — `(Discipline Suite Sheets Note)`, 5 record suites,
+  67 sheets
+- `*RMR-TRAINING-SPECS*` — `(Ref Session Audience Hours Note)`, 6 sessions,
+  14 hours
+- `*RMR-HO-CHECK*` — `(No Item Stage Evidence)`, 10 checklist items
 
 Groups currently shipped: **Control, Main Theme, Furniture, Structural, Plumbing,
 Services, Facility, Sustainability, Site, Annotation, Presentation**. Version 4.0 adds `RMR-A-MATCH` (match / break / cut
@@ -541,7 +574,9 @@ version 15.0 adds the **Site** group — `RMR-C-ROAD`, `RMR-C-KERB`,
 civil work has its own true-colour layers as well, and version 16.0 adds the
 **Procurement** group — `RMR-PR-PACK`, `RMR-PR-DOC`, `RMR-PR-PROG`,
 `RMR-PR-BOQ`, `RMR-PR-BID`, `RMR-PR-RFI`, `RMR-PR-ISSUE`,
-`RMR-PR-CONTRACT` and `RMR-PR-CHANGE`. Add a
+`RMR-PR-CONTRACT` and `RMR-PR-CHANGE`, and version 17.0 adds the
+**Handover** group — `RMR-HO-CERT`, `RMR-HO-MANUAL`, `RMR-HO-DEFECT`,
+`RMR-HO-WARRANTY`, `RMR-HO-CARE`, `RMR-HO-ASBUILT` and `RMR-HO-TRAIN`. Add a
 row (or a whole new group) and every generator,
 legend, layer-group command and the preview tool pick it up automatically. For
 non-LISP workflows use `RMR-EXPORT-PALETTE` / `RMR-IMPORT-PALETTE` (CSV round-trip).
@@ -643,6 +678,11 @@ RMR-TENDERMATRIX                      ; mark the tenders
 RMR-RFI  RMR-RFILOG                   ; ask, then keep the register
 RMR-ISSUELOG  RMR-CONTRACT            ; what went out, on what terms
 RMR-CHANGE  RMR-PROCREPORT            ; the change, then the report
+RMR-HANDOVER  RMR-OMMANUAL            ; sign it off, then hand it over
+RMR-DEFECT  RMR-DEFECTLOG             ; log the fault, keep the register
+RMR-WARRANTY  RMR-AFTERCARE           ; how long it lasts, then the visits
+RMR-ASBUILT  RMR-TRAINING             ; the record set, then the operators
+RMR-HANDOVERREPORT                    ; the aftercare record for the client
 RMR-TRANSMITTAL      ; issue record for the set
 RMR-BACKUP           ; timestamped safety copy
 RMR-SAVE-TEMPLATE    ; freeze as .DWT
@@ -651,7 +691,7 @@ RMR-SAVE-TEMPLATE    ; freeze as .DWT
 ## Preview sheet and QA tooling
 
 `tools/make_preview_dxf.py` parses the LISP data tables (it never hard-codes palette
-values) and rebuilds fourteen A1 sheets: the standard sheet (below) and
+values) and rebuilds fifteen A1 sheets: the standard sheet (below) and
 `RooMNRooF_PRO_Studio_Suite.dxf`, which previews the 4.0 studio suite — layout and
 viewport setup, the branded `RMR-TITLEBLOCK`, section / elevation / match / break /
 cloud markers, the `RMR-SYM-*` symbol gallery, a door schedule and the project-data
@@ -721,7 +761,13 @@ priced bill with its total, the tender comparison chart with the four cost
 bands, the assessment matrix, the RFI card beside the query table, the issue
 register over a transmittal slip, the contract data sheet with its four
 headline figures and the defects table, and the change record beside the
-procurement report block.
+procurement report block, and `RooMNRooF_PRO_Handover_Aftercare_Suite.dxf`,
+which previews the 17.0 handover suite: the handover checklist with its
+sign-off boxes and completion count, the O&M manual index, a defect notice
+beside the response time table, the warranty register with calculated expiry
+dates, the twelve month aftercare band with its visits, the as-built
+transmittal above the training matrix, and the handover report with its
+contents counts.
 The standard sheet contains: sample 1:50 apartment plan with walls,
 doors, glass, columns, furniture, plumbing, grid bubbles, room tags, dimensions,
 keynotes, level datum, section marker, north arrow, scale bar, area schedule,
@@ -736,14 +782,14 @@ python -m venv .venv-rmr && .venv-rmr/bin/pip install ezdxf matplotlib
 
 `tools/check_preview_sheets.py` reads the generated DXFs back and reports copy that
 runs outside the sheet frame and text boxes that would print on top of each other.
-Current state across the fourteen sheets: **0 problems** (3,722 text entities
-and 7,012 geometry entities checked).
+Current state across the fifteen sheets: **0 problems** (4,020 text entities
+and 7,569 geometry entities checked).
 
 `tools/rmr_lint.py` statically checks the LISP before every delivery (string
 termination, parenthesis balance, defun argument/local hygiene, duplicate defuns,
 undeclared `setq`, unknown function calls, quoted-symbol references and unset global
-variables). Current state: **PASS**, 0 findings (645,946 bytes / 15,252 lines, 416 defuns,
-188 commands).
+variables). Current state: **PASS**, 0 findings (680,258 bytes / 15,952 lines, 429 defuns,
+197 commands).
 
 ```bash
 python3 autocad/tools/rmr_lint.py autocad/RooMNRooF_Master.lsp
@@ -832,6 +878,28 @@ python3 autocad/tools/rmr_lint.py autocad/RooMNRooF_Master.lsp
   because build-up layer names are drawing descriptions rather than material
   names. If you add a new layer name to `*RMR-BUILDUP-SPECS*`, add it to the
   map as well or it will fall back to a lambda of 0.500.
+- `RMR-HANDOVER` counts what you tick; it does not check that the evidence
+  actually exists or that the document has been signed. Treat `READY TO HAND
+  OVER` as the checklist verdict, not as a certificate.
+- `RMR-WARRANTY` adds whole years to the practical completion date, so a
+  20 year cover from 2026-09-30 ends on 2046-09-30 whatever the month length.
+  A warranty that runs from a maker's own delivery date needs that date
+  entered instead, and the 29 February edge case is not adjusted.
+- `RMR-AFTERCARE` uses the shared month arithmetic, so a visit scheduled for
+  the 31st falls back to the month band rather than to a day. Give the client
+  the month and confirm the day in the invitation.
+- `RMR-DEFECTLOG` exports only what this session raised, and the overdue count
+  compares against the current month, so a defect logged on the last day of a
+  month reads the same as one logged on the first.
+- `RMR-DEFECT` reads the response time from the category table, not from the
+  contract: if a warranty or the contract specifies a different period, edit
+  `*RMR-DEFECT-SPECS*` before you issue the notice.
+- `RMR-ASBUILT` records the sheet counts you maintain in the table; it does
+  not count the drawings in the drawing set. Reconcile it with the sheet
+  register before the transmittal goes out.
+- `RMR-TRAINING` multiplies the number of operators by the session hours for
+  the operator hour total, so a session that only some staff attend needs its
+  own attendance figure.
 - `RMR-BOQ` prices only the eight measured items; the two provisional sums
   are listed on the bill but are not asked for, so the total excludes them.
   Add the provisional sums by hand, or convert them to measured items in

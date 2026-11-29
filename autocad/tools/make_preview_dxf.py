@@ -214,6 +214,14 @@ def load_lisp_data():
         "proc_contracts": _extract_form(src, "*RMR-CONTRACT-SPECS*"),
         "proc_changes": _extract_form(src, "*RMR-CHANGE-SPECS*"),
         "proc_issues": _extract_form(src, "*RMR-ISSUE-SPECS*"),
+        "ho_package": _extract_form(src, "*RMR-HANDOVER-SPECS*"),
+        "ho_om": _extract_form(src, "*RMR-OM-SPECS*"),
+        "ho_defects": _extract_form(src, "*RMR-DEFECT-SPECS*"),
+        "ho_warranties": _extract_form(src, "*RMR-WARRANTY-SPECS*"),
+        "ho_care": _extract_form(src, "*RMR-CARE-SPECS*"),
+        "ho_asbuilt": _extract_form(src, "*RMR-ASBUILT-SPECS*"),
+        "ho_training": _extract_form(src, "*RMR-TRAINING-SPECS*"),
+        "ho_checks": _extract_form(src, "*RMR-HO-CHECK*"),
         "es_overheat": _extract_form(src, "*RMR-OVERHEAT-LIMITS*"),
         "es_carbon": _extract_form(src, "*RMR-CARBON-SPECS*"),
     }
@@ -820,8 +828,8 @@ def draw_stamp(sh, centre, label, rgb, width=96.0, height=26.0, angle_deg=-12.0,
 # --------------------------------------------------------------------------- #
 def draw_legend(sh):
     x0, x1 = 480.0, 658.0
-    top, row = 536.0, 5.2
-    bottom = 300.0
+    top, row = 536.0, 3.9
+    bottom = 286.0
     sh.text((x0, top), "LAYER PALETTE  |  TRUE COLOUR  |  GROUP STRUCTURE", 3.0, "RMR-HEAD",
             "RMR-A-TEXT", TERRA)
     sh.line((x0, top - 3.0), (825.0, top - 3.0), "RMR-A-TEXT", GOLD)
@@ -836,32 +844,46 @@ def draw_legend(sh):
         for spec in DATA["layers"]:
             if spec[1] == group:
                 rows.append(("layer", group, spec))
-    half = (len(rows) + 1) // 2
-    columns = (rows[:half], rows[half:])
-    for column_x, column_rows in zip((x0, x1), columns):
+    # one column per group, three groups to a run, two runs side by side
+    runs = 3
+    # split at the point that leaves the two columns closest in height
+    heights = [1 + len([spec for spec in DATA["layers"] if spec[1] == g])
+               for g in groups]
+    best, split = None, 1
+    for cut in range(1, len(groups)):
+        gap = abs(sum(heights[:cut]) - sum(heights[cut:]))
+        if best is None or gap < best:
+            best, split = gap, cut
+    columns = [groups[:split], groups[split:]]
+    for column_x, column_groups in zip((x0, x1), columns):
         y = top - 9.0
-        for kind, group, spec in column_rows:
-            if kind == "group":
-                sh.text((column_x, y), group, 2.6, "RMR-HEAD", "RMR-A-TEXT", INK)
-                sh.line((column_x, y - 1.4), (column_x + 162.0, y - 1.4), "RMR-A-TEXT", SLATE)
-                y -= row * 0.85
-                continue
-            name, _grp, rgb, ltype, weight, desc = spec
-            sh.solid((column_x, y - 0.6), 6.0, 3.4, "RMR-A-TEXT", tuple(int(v) for v in rgb))
-            sh.text((column_x + 8.0, y - 0.6), name, 2.2, "RMR-MARK", "RMR-A-TEXT", INK)
-            text = desc if len(desc) <= 33 else desc[:32] + "."
-            sh.text((column_x + 60.0, y - 0.6), text, 2.0, "RMR-NOTE", "RMR-A-TEXT", SLATE)
-            weight_text = "default" if int(weight) < 0 else "%.2fmm" % (int(weight) / 100.0)
-            ltype_text = "" if ltype == "Continuous" else " %s" % ltype
-            sh.text((column_x + 138.0, y - 0.6), weight_text + ltype_text, 1.8, "RMR-MARK",
-                    "RMR-A-TEXT", TEAL)
-            y -= row
+        for group in column_groups:
+            sh.text((column_x, y), group, 2.6, "RMR-HEAD", "RMR-A-TEXT", INK)
+            sh.line((column_x, y - 1.4), (column_x + 162.0, y - 1.4), "RMR-A-TEXT", SLATE)
+            y -= row * 0.85
+            for spec in DATA["layers"]:
+                if spec[1] != group:
+                    continue
+                name, _grp, rgb, ltype, weight, desc = spec
+                sh.solid((column_x, y - 0.6), 6.0, 3.4, "RMR-A-TEXT",
+                         tuple(int(v) for v in rgb))
+                sh.text((column_x + 8.0, y - 0.6), name, 2.0, "RMR-MARK",
+                        "RMR-A-TEXT", INK)
+                text = desc if len(desc) <= 40 else desc[:39] + "."
+                sh.text((column_x + 62.0, y - 0.6), text, 1.7, "RMR-NOTE",
+                        "RMR-A-TEXT", SLATE)
+                weight_text = "default" if int(weight) < 0 else "%.2fmm" % (int(weight) / 100.0)
+                ltype_text = "" if ltype == "Continuous" else " %s" % ltype
+                sh.text((column_x + 138.0, y - 0.6), weight_text + ltype_text, 1.6,
+                        "RMR-MARK", "RMR-A-TEXT", TEAL)
+                y -= row
+            y -= row * 0.4
         if y < bottom:
             print("warning: legend column overflowed to y=%.1f" % y)
 
 
 def draw_text_styles(sh):
-    x, y = 480.0, 272.0
+    x, y = 480.0, 258.0
     sh.text((x, y), "TEXT STYLES  |  MODERN FONT STACK WITH SAFE FALLBACK", 3.0, "RMR-HEAD",
             "RMR-A-TEXT", TERRA)
     sh.line((x, y - 3.0), (825.0, y - 3.0), "RMR-A-TEXT", GOLD)
@@ -5883,6 +5905,250 @@ def build_procurement():
     draw_title_block(sh)
     return doc
 
+# --------------------------------------------------------------------------- #
+# 17.0 HANDOVER AND AFTERCARE SHEET PANELS
+# --------------------------------------------------------------------------- #
+HO_PACKAGE = DATA["ho_package"]
+HO_OM = DATA["ho_om"]
+HO_DEFECTS = DATA["ho_defects"]
+HO_WARRANTIES = DATA["ho_warranties"]
+HO_CARE = DATA["ho_care"]
+HO_ASBUILT = DATA["ho_asbuilt"]
+HO_TRAINING = DATA["ho_training"]
+HO_CHECKS = DATA["ho_checks"]
+
+HO_INDEX = {"01": "As-built drawings issued", "02": "O&M manuals handed over",
+            "03": "Health and safety file", "04": "Warranties and guarantees",
+            "05": "Training complete", "06": "Spares and attic stock",
+            "07": "Keys and access control", "08": "Meter readings",
+            "09": "Defects period opened", "10": "Aftercare booked"}
+HO_DONE = {"01", "02", "03", "04", "05", "07"}
+
+
+def ho_warranty_end(date, years):
+    return "%04d%s" % (int(date[:4]) + years, date[4:])
+
+
+def draw_ho_checklist(sh):
+    x, y, w, h = 20.0, 396.0, 286.0, 140.0
+    ty = _panel(sh, x, y, w, h, "HANDOVER CHECKLIST  |  RMR-HANDOVER")
+
+    sh.text((x + 12.0, ty - 7.0), "OPERATION AND MAINTENANCE MANUAL", 2.0,
+            "RMR-HEAD", "RMR-HO-CERT", TERRA)
+    sh.text((x + 12.0, ty - 12.0), "responsible: Facilities  |  bound and "
+            "indexed  |  one per system", 1.6, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+
+    rows = []
+    for r in HO_CHECKS[:8]:
+        rows.append([r[0], HO_INDEX.get(r[0], r[1])[:34], r[2][:12],
+                     "YES" if r[0] in HO_DONE else "NO"])
+    _table(sh, x + 12.0, ty - 17.0, ("REF", "ITEM", "STAGE", "DONE"),
+           (18.0, 118.0, 44.0, 22.0), rows, text=1.5)
+
+    sh.text((x + 12.0, y + 30.0), "6 OF 10 COMPLETE  |  OUTSTANDING ITEMS",
+            2.2, "RMR-HEAD", "RMR-HO-CERT", TERRA)
+    sx = x + 12.0
+    for i, r in enumerate(HO_CHECKS):
+        sh.rect((sx + i * 12.0, y + 18.0), 10.0, 6.0, "RMR-HO-CERT", SAND)
+        if r[0] in HO_DONE:
+            sh.solid((sx + i * 12.0, y + 18.0), 10.0, 6.0, "RMR-HO-CERT", TEAL)
+        sh.text((sx + i * 12.0 + 2.4, y + 19.6), r[0], 1.5, "RMR-NUMBER",
+                "RMR-HO-CERT", INK)
+    sh.line((sx, y + 13.0), (sx + 78.0, y + 13.0), "RMR-HO-CERT", SLATE)
+    sh.text((sx, y + 9.0), "signed for the contractor", 1.5, "RMR-MARK",
+            "RMR-HO-CERT", SLATE)
+    sh.line((sx + 160.0, y + 13.0), (sx + 250.0, y + 13.0), "RMR-HO-CERT",
+            SLATE)
+    sh.text((sx + 160.0, y + 9.0), "signed for the client", 1.5, "RMR-MARK",
+            "RMR-HO-CERT", SLATE)
+    return ty
+
+
+def draw_ho_om(sh):
+    x, y, w, h = 316.0, 396.0, 250.0, 140.0
+    ty = _panel(sh, x, y, w, h, "O&M MANUAL INDEX  |  RMR-OMMANUAL")
+
+    rows = [[r[0], r[1][:34], r[2][:14]] for r in HO_OM]
+    _table(sh, x + 12.0, ty - 4.0, ("NO", "SECTION", "AUTHOR"),
+           (20.0, 132.0, 60.0), rows, text=1.55)
+    sh.text((x + 12.0, y + 34.0), "6 SECTIONS  |  AS-INSTALLED DATA", 2.0,
+            "RMR-HEAD", "RMR-HO-MANUAL", TERRA)
+    sh.text((x + 12.0, y + 27.0), "every section carries the commissioning "
+            "record", 1.65, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 12.0, y + 21.0), "reissued whenever a system is altered", 1.65,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_ho_defects(sh):
+    x, y, w, h = 576.0, 396.0, 240.0, 140.0
+    ty = _panel(sh, x, y, w, h, "DEFECT NOTICE  |  RMR-DEFECT")
+
+    cx, cy, cw, ch = x + 12.0, ty - 62.0, 212.0, 56.0
+    sh.rect((cx, cy), cw, ch, "RMR-HO-DEFECT", SAND)
+    sh.solid((cx, cy + ch - 9.0), cw, 9.0, "RMR-HO-DEFECT", TERRA)
+    sh.text((cx + 3.0, cy + ch - 6.5), "D-003  |  ROOFING  |  ATTEND IN 7 DAYS",
+            1.9, "RMR-HEAD", "RMR-HO-DEFECT", SAND)
+    sh.text((cx + 3.0, cy + ch - 20.0), "ROOF LIGHT RL-04", 2.8, "RMR-LABEL",
+            "RMR-HO-DEFECT", INK)
+    sh.text((cx + 3.0, cy + ch - 27.0), "Leak at the upstand after rain", 1.8,
+            "RMR-BODY", "RMR-HO-DEFECT", INK)
+    sh.text((cx + 3.0, cy + ch - 33.0), "raised 2026-10-02  |  maker to attend",
+            1.6, "RMR-NOTE", "RMR-HO-DEFECT", SLATE)
+    sh.text((cx + 3.0, cy + ch - 39.0), "warranty through 2046-09-30", 1.6,
+            "RMR-NUMBER", "RMR-HO-DEFECT", TEAL)
+    sh.line((cx + 3.0, cy + 12.0), (cx + cw - 3.0, cy + 12.0), "RMR-HO-DEFECT",
+            SLATE)
+    sh.text((cx + 3.0, cy + 7.0), "rectification and date", 1.7, "RMR-HEAD",
+            "RMR-HO-DEFECT", TERRA)
+    sh.text((cx + 3.0, cy + 2.0), "OPEN  |  3 NOTICES THIS SESSION", 1.5,
+            "RMR-MARK", "RMR-HO-DEFECT", SLATE)
+
+    rows = [[r[0][:6], r[1][:12], r[3]] for r in HO_DEFECTS[:5]]
+    _table(sh, x + 12.0, y + 54.0, ("CODE", "CATEGORY", "DAYS"),
+           (30.0, 86.0, 22.0), rows, text=1.5)
+    return ty
+
+
+def draw_ho_warranty(sh):
+    x, y, w, h = 20.0, 242.0, 250.0, 144.0
+    ty = _panel(sh, x, y, w, h, "WARRANTY REGISTER  |  RMR-WARRANTY")
+
+    start = "2026-09-30"
+    rows = []
+    for r in HO_WARRANTIES:
+        years = int(r[2])
+        rows.append([r[0], r[1][:18], str(years),
+                     ho_warranty_end(start, years)])
+    _table(sh, x + 12.0, ty - 4.0, ("ELEMENT", "COVER", "YEARS", "EXPIRES"),
+           (26.0, 84.0, 22.0, 44.0), rows, text=1.5)
+    sh.text((x + 12.0, y + 30.0), "PRACTICAL COMPLETION 2026-09-30", 2.0,
+            "RMR-HEAD", "RMR-HO-WARRANTY", TERRA)
+    sh.text((x + 12.0, y + 23.0), "every expiry date is calculated from the "
+            "table", 1.65, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 12.0, y + 17.0), "longest cover 60 years, to 2086-09-30", 1.65,
+            "RMR-NUMBER", "RMR-HO-WARRANTY", TEAL)
+    return ty
+
+
+def draw_ho_care(sh):
+    x, y, w, h = 280.0, 242.0, 250.0, 144.0
+    ty = _panel(sh, x, y, w, h, "AFTERCARE  |  RMR-AFTERCARE")
+
+    months = ["2026-10", "11", "12", "2027-01", "02", "03", "04", "05",
+              "06", "07", "08", "09"]
+    visit = {1, 3, 6, 9, 11, 12}
+    for i, m in enumerate(months):
+        bx = x + 14.0 + (i % 6) * 38.0
+        by = ty - 12.0 - (i // 6) * 11.0
+        sh.rect((bx, by - 6.0), 34.0, 7.6, "RMR-HO-CARE", SLATE)
+        sh.text((bx + 2.0, by - 4.0), m, 1.4, "RMR-NUMBER", "RMR-HO-CARE",
+                TEAL if (i + 1) in visit else SLATE)
+        if (i + 1) in visit:
+            sh.solid((bx, by - 8.4), 34.0, 1.6, "RMR-HO-CARE", TEAL)
+    sh.text((x + 14.0, ty - 36.0), "VISITS AT MONTH 1 3 6 9 11 12", 1.6,
+            "RMR-HEAD", "RMR-HO-CARE", TERRA)
+    for i, r in enumerate(HO_CARE[:3]):
+        sh.text((x + 14.0, ty - 43.0 - i * 6.0),
+                "month %-2s  %s" % (r[0], r[1][:28]), 1.6, "RMR-BODY",
+                "RMR-HO-CARE", INK)
+    sh.text((x + 14.0, y + 22.0), "SIX VISITS  |  TWELVE MONTH PERIOD", 2.0,
+            "RMR-HEAD", "RMR-HO-CARE", TERRA)
+    sh.text((x + 14.0, y + 15.0), "the last visit releases the retention", 1.65,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 14.0, y + 9.0), "the period opens at the certificate", 1.65,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_ho_asbuilt(sh):
+    x, y, w, h = 540.0, 242.0, 276.0, 144.0
+    ty = _panel(sh, x, y, w, h, "AS-BUILT AND TRAINING  |  RMR-ASBUILT")
+
+    rows = [[r[0], r[1][:22], r[2]] for r in HO_ASBUILT]
+    _table(sh, x + 12.0, ty - 4.0, ("DISCIPLINE", "SUITE", "SHEETS"),
+           (44.0, 118.0, 26.0), rows, text=1.55)
+    total = sum(int(r[2]) for r in HO_ASBUILT)
+    sh.text((x + 12.0, ty - 54.0), str(total) + " SHEETS  |  PDF AND DWG", 2.2,
+            "RMR-HEAD", "RMR-HO-ASBUILT", TERRA)
+
+    rows2 = [[r[0], r[1][:20], r[3]] for r in HO_TRAINING[:4]]
+    _table(sh, x + 12.0, ty - 61.0, ("REF", "SESSION", "HRS"),
+           (26.0, 118.0, 22.0), rows2, text=1.5)
+    sh.text((x + 12.0, y + 8.0), "14 HOURS  |  6 SESSIONS  |  4 OPERATORS",
+            1.8, "RMR-NUMBER", "RMR-HO-TRAIN", TEAL)
+    return ty
+
+
+def draw_ho_report(sh):
+    x, y, w, h = 20.0, 74.0, 556.0, 158.0
+    ty = _panel(sh, x, y, w, h, "HANDOVER REPORT  |  RMR-HANDOVERREPORT")
+
+    cx, cy, cw, ch = x + 14.0, y + 82.0, 258.0, 58.0
+    sh.rect((cx, cy), cw, ch, "RMR-HO-CERT", SAND)
+    sh.solid((cx, cy + ch - 8.0), cw, 8.0, "RMR-HO-CERT", TERRA)
+    sh.text((cx + 4.0, cy + ch - 6.0), "HANDOVER AND AFTERCARE REPORT",
+            1.9, "RMR-HEAD", "RMR-HO-CERT", SAND)
+    sh.text((cx + 4.0, cy + ch - 24.0), "RooMNRooF RESIDENCE", 3.6, "RMR-TITLE",
+            "RMR-HO-CERT", TERRA)
+    sh.text((cx + 4.0, cy + ch - 31.0), "handover package, O&M index, "
+            "warranties", 1.7, "RMR-BODY", "RMR-HO-CERT", INK)
+    sh.text((cx + 4.0, cy + ch - 37.0), "aftercare visits and the defect log",
+            1.7, "RMR-BODY", "RMR-HO-CERT", INK)
+    sh.text((cx + 4.0, cy + 9.0), "TXT EXPORT  |  ONE FILE PER ISSUE", 1.7,
+            "RMR-MARK", "RMR-HO-CERT", SLATE)
+
+    rows = [[r[0][:10], r[1][:34], r[3][:18]] for r in HO_PACKAGE]
+    _table(sh, x + 14.0, y + 76.0, ("REF", "HANDOVER PACKAGE", "EVIDENCE"),
+           (34.0, 150.0, 94.0), rows, text=1.5)
+
+    # what the report contains, counted from the tables
+    bx = x + 300.0
+    sh.text((bx, y + 112.0), "WHAT THE REPORT CONTAINS", 2.2, "RMR-HEAD",
+            "RMR-HO-CERT", TERRA)
+    contents = [("handover package items", len(HO_PACKAGE)),
+                ("O&M manual sections", len(HO_OM)),
+                ("warranties with expiry dates", len(HO_WARRANTIES)),
+                ("aftercare visits", len(HO_CARE)),
+                ("as-built sheets", sum(int(r[2]) for r in HO_ASBUILT)),
+                ("training hours", sum(int(r[3]) for r in HO_TRAINING)),
+                ("defects logged this session", 3)]
+    for i, (label, value) in enumerate(contents):
+        cy2 = y + 102.0 - i * 9.0
+        sh.text((bx, cy2), label, 1.8, "RMR-BODY", "RMR-HO-CERT", INK)
+        sh.text((bx + 170.0, cy2), str(value), 2.2, "RMR-NUMBER",
+                "RMR-HO-CERT", TERRA)
+        sh.line((bx, cy2 - 2.4), (bx + 200.0, cy2 - 2.4), "RMR-HO-CERT",
+                SLATE)
+    sh.text((bx, y + 30.0), "HANDOVER 2026-09-30  |  DEFECTS PERIOD TO "
+            "2027-09-30", 1.8, "RMR-MARK", "RMR-HO-CERT", TEAL)
+    sh.text((bx, y + 24.0), "written to the project folder as plain text",
+            1.7, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def build_handover():
+    global SHEET_TITLE, SHEET_SUBTITLE, SHEET_NOTE
+    SHEET_TITLE = "HANDOVER AND AFTERCARE SHEET"
+    SHEET_SUBTITLE = ("HANDOVER CHECKLIST, O&M MANUAL, DEFECT NOTICES AND REGISTER, "
+                      "WARRANTIES, AFTERCARE VISITS,\nAS-BUILT TRANSMITTAL, TRAINING "
+                      "MATRIX AND THE AFTERCARE REPORT")
+    SHEET_NOTE = ("The 17.0 suite: what the client receives, and the twelve months\n"
+                  "of care that follow the certificate.")
+    doc = build_document()
+    sh = Sheet(doc)
+    draw_frame(sh)
+    draw_header(sh)
+    draw_ho_checklist(sh)
+    draw_ho_om(sh)
+    draw_ho_defects(sh)
+    draw_ho_warranty(sh)
+    draw_ho_care(sh)
+    draw_ho_asbuilt(sh)
+    draw_ho_report(sh)
+    draw_title_block(sh)
+    return doc
+
 def build():
     doc = build_document()
     sh = Sheet(doc)
@@ -6127,6 +6393,22 @@ def main():
              len(DATA["proc_boq"]), len(DATA["proc_grades"]),
              len(DATA["proc_rfis"]), len(DATA["proc_contracts"]),
              len(DATA["proc_changes"]), len(DATA["proc_issues"])))
+
+    handover = build_handover()
+    ho_path = os.path.join(OUT_DIR, "RooMNRooF_PRO_Handover_Aftercare_Suite.dxf")
+    handover.saveas(ho_path)
+    print("DXF  :", ho_path, os.path.getsize(ho_path), "bytes")
+    try:
+        print("PNG  :", render_png(handover, os.path.join(
+            OUT_DIR, "RooMNRooF_PRO_Handover_Aftercare_Suite.png"), dpi=150))
+    except Exception as exc:
+        print("Handover PNG render skipped:", exc)
+    print("package: %d | om: %d | defects: %d | warranties: %d | care: %d | "
+          "as-built: %d | training: %d | checks: %d"
+          % (len(DATA["ho_package"]), len(DATA["ho_om"]),
+             len(DATA["ho_defects"]), len(DATA["ho_warranties"]),
+             len(DATA["ho_care"]), len(DATA["ho_asbuilt"]),
+             len(DATA["ho_training"]), len(DATA["ho_checks"])))
     return 0
 
 

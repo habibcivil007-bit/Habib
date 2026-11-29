@@ -68,6 +68,12 @@
 ;;;   appraisals with payback, a water consumption check against benchmarks,
 ;;;   a BRE daylight factor, an overheating check, an embodied carbon estimate
 ;;;   and a sustainability report, plus an RMR-ES- layer group.
+;;;   Version 15.0 adds the site, civil and infrastructure suite: road
+;;;   corridors with offset kerb lines, radiused kerb returns, road markings,
+;;;   longitudinal profiles with chainages and levels, plane-fit contours,
+;;;   cut and fill volumes with a bulking factor, drainage runs with invert
+;;;   levels and gradient checks, manholes, gullies, paving bonds, an external
+;;;   works schedule and a civil report, plus an RMR-C- site layer group.
 ;;;
 ;;; Main command
 ;;;   RMR-MASTER       Build / refresh the standard in the current drawing
@@ -265,6 +271,20 @@
 ;;;   RMR-EMBODIED    Embodied carbon per square metre
 ;;;   RMR-ESREPORT    Sustainability report for the session
 ;;;
+;;; Site and civil commands
+;;;   RMR-ROAD        Road corridor with offset kerb lines
+;;;   RMR-KERB        Kerb run with a radiused return
+;;;   RMR-ROADMARK    Centre, lane, edge and hatching markings
+;;;   RMR-ROADPROFILE Longitudinal profile with chainages and levels
+;;;   RMR-CONTOUR     Plane-fit contours over a site rectangle
+;;;   RMR-CUTFILL     Cut and fill volumes with a bulking factor
+;;;   RMR-DRAINAGE    Drainage run with invert levels and gradient check
+;;;   RMR-MANHOLE     Manhole or chamber with cover and invert levels
+;;;   RMR-GULLY       Gully run at a set spacing
+;;;   RMR-PAVING      Paving bond layout from the bond table
+;;;   RMR-EXTWORKS    External works schedule and cost
+;;;   RMR-CIVILREPORT Civil report for the session
+;;;
 ;;; IMPORTANT
 ;;;   1. This is an AutoLISP source file. APPLOAD it in AutoCAD.
 ;;;   2. Run RMR-MASTER in a blank drawing before drawing production work.
@@ -380,7 +400,19 @@
    ("RMR-ES-WATER"  "SUSTAINABILITY" ( 47 116 181) "Continuous" 18 "Water consumption and harvesting")
    ("RMR-ES-DAYLIGHT" "SUSTAINABILITY" (214 163  76) "Continuous" 13 "Daylight, glare and overheating")
 
-   ;; 9. Presentation / plotting
+   ;; 9. Site and civil
+   ("RMR-C-ROAD"    "SITE"       ( 86 104 116) "Continuous" 35 "Carriageway edges and road centre lines")
+   ("RMR-C-KERB"    "SITE"       (198  93  72) "Continuous" 25 "Kerbs, edging and upstands")
+   ("RMR-C-MARK"    "SITE"       (238 225 201) "Continuous" 13 "Road markings and hatching")
+   ("RMR-C-PROFILE" "SITE"       ( 57 137 130) "Continuous" 18 "Longitudinal profiles and chainages")
+   ("RMR-C-CONTOUR" "SITE"       (214 163  76) "Continuous" 13 "Contours and level annotation")
+   ("RMR-C-DRAIN"   "SITE"       ( 47 116 181) "Continuous" 25 "Drainage runs, pipes and gradients")
+   ("RMR-C-MANHOLE" "SITE"       ( 31  82 129) "Continuous" 18 "Manholes, gullies and chambers")
+   ("RMR-C-PAVING"  "SITE"       (150 132 190) "Continuous"  9 "Paving bonds and hard landscape")
+   ("RMR-C-EARTH"   "SITE"       (130  92 160) "Continuous" 18 "Cut, fill and earthworks")
+   ("RMR-C-SITE"    "SITE"       (145 155 160) "DASHED"       9 "Site boundary and setting out")
+
+   ;; 10. Presentation / plotting
    ("RMR-PRES-TITLE" "PRESENTATION" (198  93  72) "Continuous" 25 "Title block and brand")
    ("RMR-PRES-KEY"   "PRESENTATION" (214 163  76) "Continuous" 18 "Keynotes and numbered tags")
    ("RMR-PRES-NORTH" "PRESENTATION" ( 57 137 130) "Continuous" 18 "North arrows and orientation")
@@ -438,7 +470,7 @@
 ;;; -----------------------------------------------------------------------------
 
 ;;; Suite version, printed by RMR-PALETTE and at load time.
-(setq *RMR-VERSION* "14.0 ENERGY AND SUSTAINABILITY SUITE")
+(setq *RMR-VERSION* "15.0 SITE, CIVIL AND INFRASTRUCTURE SUITE")
 
 ;;; Annotation scale factor applied to every PRO symbol command.
 ;;; RMR-SCALE updates it. 1.0 means the drawing is annotated at 1:100 size.
@@ -620,6 +652,7 @@
     ((= (strcase group) "PRESENTATION") "RMR-PRES-")
     ((= (strcase group) "FACILITY") "RMR-FM-")
     ((= (strcase group) "SUSTAINABILITY") "RMR-ES-")
+    ((= (strcase group) "SITE") "RMR-C-")
     ((= (strcase group) "CONTROL") "RMR-00-")
     (T "RMR-")
   )
@@ -1255,6 +1288,8 @@
     ((= (strcase keyword) "FM") "FACILITY")
     ((= (strcase keyword) "SUSTAINABILITY") "SUSTAINABILITY")
     ((= (strcase keyword) "ES") "SUSTAINABILITY")
+    ((= (strcase keyword) "SITE") "SITE")
+    ((= (strcase keyword) "CIVIL") "SITE")
     ((= (strcase keyword) "ANNOTATION") "ANNOTATION")
     ((= (strcase keyword) "PRESENTATION") "PRESENTATION")
     ((= (strcase keyword) "CONTROL") "CONTROL")
@@ -1263,7 +1298,7 @@
 )
 
 (defun RMR:GroupKeywords ()
-  "Main Furniture Structural Plumbing MEP Facility Sustainability Annotation Presentation Control"
+  "Main Furniture Structural Plumbing MEP Facility Sustainability Site Annotation Presentation Control"
 )
 
 (defun RMR:DocSafe (/ acad doc)
@@ -1687,6 +1722,9 @@
   (princ "\nEnergy: RMR-FABRIC, RMR-UVALUES, RMR-THERMBRIDGE, RMR-ENERGYDEMAND")
   (princ "\nEnergy: RMR-CARBON, RMR-PV, RMR-LZC, RMR-EMBODIED")
   (princ "\nEnergy: RMR-WATER, RMR-DAYLIGHT, RMR-OVERHEAT, RMR-ESREPORT")
+  (princ "\nCivil: RMR-ROAD, RMR-KERB, RMR-ROADMARK, RMR-ROADPROFILE, RMR-CONTOUR")
+  (princ "\nCivil: RMR-CUTFILL, RMR-DRAINAGE, RMR-MANHOLE, RMR-GULLY, RMR-PAVING")
+  (princ "\nCivil: RMR-EXTWORKS, RMR-CIVILREPORT")
   (princ)
 )
 
@@ -1708,7 +1746,7 @@
   (if (not (tblsearch "LAYER" "RMR-M-WALL"))
     (C:RMR-MASTER)
   )
-  (initget "Main Furniture Structural Plumbing Facility Sustainability Annotation Presentation Control")
+  (initget "Main Furniture Structural Plumbing Facility Sustainability Site Annotation Presentation Control")
   (setq group (getkword "\nDiscipline [Main/Furniture/Structural/Plumbing/Annotation/Presentation/Control] <Main>: "))
   (if (not group) (setq group "Main"))
   (setq group
@@ -1719,6 +1757,7 @@
       ((= (strcase group) "PLUMBING") "PLUMBING")
       ((= (strcase group) "FACILITY") "FACILITY")
       ((= (strcase group) "SUSTAINABILITY") "SUSTAINABILITY")
+      ((= (strcase group) "SITE") "SITE")
       ((= (strcase group) "ANNOTATION") "ANNOTATION")
       ((= (strcase group) "PRESENTATION") "PRESENTATION")
       (T "CONTROL")
@@ -1763,7 +1802,7 @@
       (RMR:Text (RMR:PT+ base 0.0 4.0) "CONSULTANT 2D COLOUR STANDARD" 2.5 "RMR-HEAD" "RMR-A-TEXT" *RMR-BRAND-INK*)
       (RMR:Line (RMR:PT+ base 0.0 1.5) (RMR:PT+ base 260.0 1.5) "RMR-A-FRAME" *RMR-BRAND-TEAL*)
       (setq y (- y 6.0))
-      (foreach group '("CONTROL" "MAIN THEME" "FURNITURE" "STRUCTURAL" "PLUMBING" "FACILITY" "SUSTAINABILITY" "ANNOTATION" "PRESENTATION")
+      (foreach group '("CONTROL" "MAIN THEME" "FURNITURE" "STRUCTURAL" "PLUMBING" "FACILITY" "SUSTAINABILITY" "SITE" "ANNOTATION" "PRESENTATION")
         (setq first T)
         (foreach spec *RMR-LAYER-SPECS*
           (if (= (strcase (nth 1 spec)) group)
@@ -3285,6 +3324,20 @@
   (princ "\n  RMR-EMBODIED       Embodied carbon per square metre")
   (princ "\n  RMR-ESREPORT       Sustainability report for the session")
   (princ "\n")
+  (princ "\n Site, civil and infrastructure suite")
+  (princ "\n  RMR-ROAD           Road corridor with offset kerb lines")
+  (princ "\n  RMR-KERB           Kerb run with a radiused return")
+  (princ "\n  RMR-ROADMARK       Road markings, broken and continuous")
+  (princ "\n  RMR-ROADPROFILE    Longitudinal profile with chainages")
+  (princ "\n  RMR-CONTOUR        Contours over a site from three levels")
+  (princ "\n  RMR-CUTFILL        Cut and fill volumes and bulking")
+  (princ "\n  RMR-DRAINAGE       Drainage run with invert levels and gradients")
+  (princ "\n  RMR-MANHOLE        Manhole or chamber with CL and IL")
+  (princ "\n  RMR-GULLY          Gully run at a set spacing")
+  (princ "\n  RMR-PAVING         Paving bond layout")
+  (princ "\n  RMR-EXTWORKS       External works schedule and cost")
+  (princ "\n  RMR-CIVILREPORT    Civil report for the session")
+  (princ "\n")
   (princ "\n Editable tables near the top of this file")
   (princ "\n  *RMR-LAYER-SPECS*    layer palette and group structure")
   (princ "\n  *RMR-TEXT-STYLES*    fonts, width factors and obliques")
@@ -3339,6 +3392,14 @@
   (princ "\n  *RMR-DAYLIGHT-TARGETS* daylight factor targets by use")
   (princ "\n  *RMR-OVERHEAT-LIMITS* overheating thresholds by use")
   (princ "\n  *RMR-CARBON-SPECS*    embodied carbon factors per material")
+  (princ "\n  *RMR-ROAD-SPECS*      road widths and kerb rises")
+  (princ "\n  *RMR-DRAIN-SPECS*     pipe diameters and minimum gradients")
+  (princ "\n  *RMR-MANHOLE-SPECS*   chamber types, diameters and depths")
+  (princ "\n  *RMR-SURFACE-SPECS*   surface costs, lives and permeability")
+  (princ "\n  *RMR-EXTWORKS-SPECS*  external works items and rates")
+  (princ "\n  *RMR-ROADMARK-SPECS*  marking widths and gaps")
+  (princ "\n  *RMR-CONTOUR-SPECS*   contour intervals")
+  (princ "\n  *RMR-BOND-SPECS*      paving bond patterns")
   (princ "\n")
   (princ "\n Add a personal palette by appending a layer spec:")
   (princ "\n  (\"RMR-X-ITEM\" \"MY GROUP\" (R G B) \"Continuous\" 18 \"Description\")")
@@ -9211,7 +9272,7 @@
       ("DELIVERY" "RMR-WALL RMR-STAIR RMR-LENGTH RMR-BOM RMR-FINISHES"
        "RMR-SHEETREG RMR-XREFLIST RMR-TRANSMITTAL")
       ("HOUSEKEEPING" "RMR-LAYERSTATE RMR-STANDARDIZE RMR-CLEAN RMR-DWGPROPS")
-      ("SITE" "RMR-SUNPATH RMR-FALL RMR-DRAIN RMR-PARK RMR-TILE RMR-RCP"
+      ("SITESERV" "RMR-SUNPATH RMR-FALL RMR-DRAIN RMR-PARK RMR-TILE RMR-RCP"
        "RMR-LEVELSCHED RMR-KEYLIB RMR-REPORT RMR-STRAY")
       ("COORDINATION" "RMR-CLASH RMR-ROOF RMR-RAIL RMR-WINDOWSCHED RMR-ZONE"
        "RMR-BLKSWAP RMR-RENUMBER RMR-TEXTALIGN RMR-INFO RMR-ORIENT")
@@ -9232,6 +9293,9 @@
        "RMR-DIMCHAIN RMR-MATKEY RMR-DETSCALE")
       ("DETAIL SHEETS" "RMR-DETSHEET RMR-SPECLINK RMR-DETINDEX RMR-UVALUE"
        "RMR-FIRESTOP RMR-ACOUSTIC RMR-CHECKDETAIL")
+      ("SITE" "RMR-ROAD RMR-KERB RMR-ROADMARK RMR-ROADPROFILE"
+       "RMR-CONTOUR RMR-CUTFILL RMR-DRAINAGE RMR-MANHOLE"
+       "RMR-GULLY RMR-PAVING RMR-EXTWORKS RMR-CIVILREPORT")
       ("SUSTAINABILITY" "RMR-FABRIC RMR-UVALUES RMR-THERMBRIDGE RMR-ENERGYDEMAND"
        "RMR-CARBON RMR-PV RMR-WATER RMR-DAYLIGHT RMR-OVERHEAT RMR-LZC"
        "RMR-EMBODIED RMR-ESREPORT")
@@ -10601,6 +10665,12 @@
   (princ)
 )
 
+
+;;; =====================================================================
+;;; PRO 15.0 SITE, CIVIL AND INFRASTRUCTURE SUITE
+;;; Roads, kerbs, markings, profiles, contours, cut and fill, drainage,
+;;; manholes, gullies, paving, external works and a civil report.
+;;; =====================================================================
 
 ;;; =====================================================================
 ;;; PRO 14.0 ENERGY AND SUSTAINABILITY SUITE
@@ -13390,6 +13460,910 @@
                           "tables at the top of RooMNRooF_Master.lsp.")))
       (if (RMR:WriteLines path lines)
         (princ (strcat "\nSustainability report written: " path))
+        (princ "\nCould not write the report.")
+      )
+    )
+  )
+  (princ)
+)
+
+;;; -----------------------------------------------------------------------------
+;;; 15.0 SITE, CIVIL AND INFRASTRUCTURE SUITE - editable tables
+;;; -----------------------------------------------------------------------------
+;;; Road types: (Type Carriageway_m KerbRise_m Note)
+(setq *RMR-ROAD-SPECS*
+ '(
+   ("ESTATE"   6.00 0.125 "Estate road, two way, 30 mph limit")
+   ("ACCESS"   5.50 0.125 "Access road to parking courts")
+   ("FOOTWAY"  2.00 0.125 "Footway, 2 m clear width")
+   ("CYCLEWAY" 3.00 0.125 "Segregated cycle track")
+   ("YARD"     7.00 0.150 "Service yard, swept path checked")
+   ("DRIVE"    3.00 0.100 "Private drive, shared surface")
+ )
+)
+
+;;; Drainage types: (Type Diameter_mm MinRise MinRun Note)
+;;; Gradients are stored as a rise over run so 1:80 is (1 80).
+(setq *RMR-DRAIN-SPECS*
+ '(
+   ("SURFACE"   150 1  80  "Surface water pipe, 1:80 minimum")
+   ("FOUL"      150 1  80  "Foul pipe, 1:80 minimum")
+   ("LANDDRAIN" 100 1 100  "Land drain, 1:100 minimum")
+   ("ATTEN"     300 1 150  "Attenuation pipe, 1:150 minimum")
+   ("STORM"     225 1  60  "Storm sewer, 1:60 minimum")
+   ("SERVICE"    50 1  40  "Duct and service crossing, 1:40 minimum")
+ )
+)
+
+;;; Manholes: (Type Diameter_mm Class Depth_m Note)
+(setq *RMR-MANHOLE-SPECS*
+ '(
+   ("MH-SW"    1050 "B125" 1.50 "Surface water manhole")
+   ("MH-FOUL"  1200 "B125" 1.80 "Foul manhole, sealed cover")
+   ("GULLY"     450 "C250" 0.60 "Road gully with 300 mm sump")
+   ("IC"        600 "A15"  1.20 "Inspection chamber in a footway")
+   ("RODDING"   300 "A15"  0.80 "Rodding eye at the head of a run")
+   ("SEPTIC"   1800 "B125" 2.00 "Septic tank or package plant")
+ )
+)
+
+;;; Surfaces: (Type CostPerM2 LifeYears Permeable Note)
+(setq *RMR-SURFACE-SPECS*
+ '(
+   ("ASPHALT"   46.0 20 "NO"  "Dense bitumen macadam, 60 mm")
+   ("BLOCK"     62.0 25 "YES" "Block paving on a type 1 sub base")
+   ("RESIN"     95.0 15 "YES" "Resin bound aggregate")
+   ("CONCRETE"  58.0 30 "NO"  "Reinforced concrete slab")
+   ("GRASS"      9.0 10 "YES" "Grass and topsoil")
+   ("GRAVEL"    28.0 15 "YES" "Loose gravel with a bound edge")
+ )
+)
+
+;;; External works items: (Item Unit Cost Note)
+(setq *RMR-EXTWORKS-SPECS*
+ '(
+   ("KERB"        "m"   38.0 "Precast concrete kerb, 150 x 300")
+   ("PAVING"      "m2"  62.0 "Block paving, including sub base")
+   ("MANHOLE"     "nr" 720.0 "Manhole, 1050 mm diameter, 1.5 m deep")
+   ("GULLY"       "nr" 340.0 "Road gully and connection")
+   ("TREE"        "nr" 285.0 "Rootballed tree, 12-14 cm girth")
+   ("BOLLARD"     "nr" 145.0 "Steel bollard, 900 mm")
+   ("LAMP"        "nr" 1450.0 "Lighting column and lantern")
+   ("DROPPED"     "nr" 210.0 "Dropped kerb and crossing")
+   ("LINE"        "m"    4.5 "Road marking, thermoplastic")
+   ("DRAIN"       "m"   55.0 "Pipe drain, 150 mm, including bedding")
+ )
+)
+
+;;; Road markings: (Mark Width_mm Gap_mm Note)
+(setq *RMR-ROADMARK-SPECS*
+ '(
+   ("CENTRE"  100 4000 "Broken centre line, 4 m mark 4 m gap")
+   ("LANE"    100 2000 "Lane line, 2 m mark 2 m gap")
+   ("EDGE"    150    0 "Continuous edge line")
+   ("GIVEWAY" 200    0 "Give way triangle at the junction")
+   ("HATCH"   100  600 "Diagonal hatching between edge lines")
+   ("KEEPCLR" 150    0 "Keep clear box at a junction")
+ )
+)
+
+;;; Contour intervals: (Interval_m Note)
+(setq *RMR-CONTOUR-SPECS*
+ '(
+   ("0.1" "Detailed survey")
+   ("0.25" "Site layout")
+   ("0.5" "Masterplan")
+   ("1.0" "Feasibility")
+   ("2.0" "Concept")
+ )
+)
+
+;;; Pavement bond patterns: (Pattern OffsetRatio Note)
+(setq *RMR-BOND-SPECS*
+ '(
+   ("STACK"       "0.0" "Stack bond, joints aligned")
+   ("RUNNING"     "0.5" "Half bond running stretcher")
+   ("HERRINGBONE" "0.25" "45 degree herringbone")
+   ("BASKET"      "0.5" "Basket weave, pairs at 90 degrees")
+ )
+)
+
+;;; Session register for the civil report.
+(setq *RMR-CIVIL-LOG* nil)
+
+;;; -----------------------------------------------------------------------------
+;;; 15.0 SITE, CIVIL AND INFRASTRUCTURE SUITE - helpers
+;;; -----------------------------------------------------------------------------
+(defun RMR:RoadSpec (type / spec found)
+  (foreach spec *RMR-ROAD-SPECS*
+    (if (= (strcase (nth 0 spec)) (strcase type)) (setq found spec))
+  )
+  found
+)
+
+(defun RMR:DrainSpec (type / spec found)
+  (foreach spec *RMR-DRAIN-SPECS*
+    (if (= (strcase (nth 0 spec)) (strcase type)) (setq found spec))
+  )
+  found
+)
+
+(defun RMR:ManholeSpec (type / spec found)
+  (foreach spec *RMR-MANHOLE-SPECS*
+    (if (= (strcase (nth 0 spec)) (strcase type)) (setq found spec))
+  )
+  found
+)
+
+(defun RMR:SurfaceSpec (type / spec found)
+  (foreach spec *RMR-SURFACE-SPECS*
+    (if (= (strcase (nth 0 spec)) (strcase type)) (setq found spec))
+  )
+  found
+)
+
+(defun RMR:ExtSpec (item / spec found)
+  (foreach spec *RMR-EXTWORKS-SPECS*
+    (if (= (strcase (nth 0 spec)) (strcase item)) (setq found spec))
+  )
+  found
+)
+
+(defun RMR:MarkSpec (mark / spec found)
+  (foreach spec *RMR-ROADMARK-SPECS*
+    (if (= (strcase (nth 0 spec)) (strcase mark)) (setq found spec))
+  )
+  found
+)
+
+(defun RMR:Dist (p1 p2)
+  (distance (RMR:3D p1) (RMR:3D p2))
+)
+
+(defun RMR:GradeText (rise run / value)
+  ;; A gradient as 1:N, the way civil drawings always show it.
+  (if (and run (> run 0.0) (> rise 0.0))
+    (strcat "1:" (RMR:Num (/ run rise) 0))
+    "LEVEL"
+  )
+)
+
+(defun RMR:GradePercent (rise run)
+  (if (and run (> run 0.0)) (* 100.0 (/ rise run)) 0.0)
+)
+
+(defun RMR:Chainages (pts / out total i)
+  ;; Cumulative distance along a polyline, starting at 0.
+  (setq out (list 0.0))
+  (setq total 0.0)
+  (setq i 0)
+  (while (< i (1- (length pts)))
+    (setq total (+ total (RMR:Dist (nth i pts) (nth (1+ i) pts))))
+    (setq out (append out (list total)))
+    (setq i (1+ i))
+  )
+  out
+)
+
+(defun RMR:PlanLength (pts / total i)
+  (setq total 0.0)
+  (setq i 0)
+  (while (< i (1- (length pts)))
+    (setq total (+ total (RMR:Dist (nth i pts) (nth (1+ i) pts))))
+    (setq i (1+ i))
+  )
+  total
+)
+
+(defun RMR:PathPoints (prompt / pts p)
+  ;; Pick points until the user presses Enter; always at least two.
+  (setq pts '())
+  (setq p (getpoint (strcat "\n" prompt " (first point): ")))
+  (while p
+    (setq pts (append pts (list p)))
+    (setq p (getpoint "\nNext point <Enter to finish>: "))
+  )
+  pts
+)
+
+(defun RMR:LineLevel (p1 p2 s layer rgb / ang)
+  ;; A level line with a tick, used by the road profile.
+  (setq ang (angle p1 p2))
+  (RMR:Line p1 p2 layer rgb)
+  (RMR:Line p1 (RMR:Polar p1 (+ ang 0.7854) (* 2.0 s)) layer rgb)
+)
+
+(defun RMR:ZeroBulges (count / out i)
+  (setq out '())
+  (setq i 0)
+  (while (< i count)
+    (setq out (append out (list 0.0)))
+    (setq i (1+ i))
+  )
+  out
+)
+
+(defun RMR:ArrowHead (tip ux uy size layer rgb / bx by)
+  ;; A filled arrow, pointing along (ux uy).
+  (setq bx (- (car tip) (* ux size)))
+  (setq by (- (cadr tip) (* uy size)))
+  (RMR:Solid (list bx (+ by (* 0.4 size)) 0.0) (* 0.8 size) (* 0.8 size) layer rgb)
+  (RMR:SolidTri tip ux uy size layer rgb)
+)
+
+;;; --- road corridor -------------------------------------------------------------------------------
+(defun C:RMR-ROAD (/ keys type spec pts width kerb s length left right label)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-ROAD-SPECS*))
+  (setq type (RMR:PromptKeyword "Road type" keys "ESTATE"))
+  (setq spec (RMR:RoadSpec type))
+  (if spec
+    (progn
+      (setq width (RMR:PromptReal "Carriageway width in m" (nth 1 spec)))
+      (setq kerb (RMR:PromptReal "Kerb rise in m" (nth 2 spec)))
+      (setq pts (RMR:PathPoints "Road centreline"))
+      (if (>= (length pts) 2)
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (setq length (RMR:PlanLength pts))
+          ;; centreline plus the two kerb lines, offset half a carriageway
+          (RMR:PolyLine pts (RMR:ZeroBulges (length pts)) nil "RMR-C-MARK"
+                        *RMR-BRAND-SAND*)
+          (setq left (RMR:OffsetPath pts (/ width 2.0)))
+          (setq right (RMR:OffsetPath pts (- (/ width 2.0))))
+          (RMR:PolyLine left (RMR:ZeroBulges (length left)) nil "RMR-C-KERB"
+                        *RMR-BRAND-TERRA*)
+          (RMR:PolyLine right (RMR:ZeroBulges (length right)) nil "RMR-C-KERB"
+                        *RMR-BRAND-TERRA*)
+          (setq label (RMR:PT+ (nth 0 pts) 0.0 (* 3.2 s)))
+          (RMR:Text label
+                    (strcat "ROAD  " type "  " (RMR:Num width 2) " m  |  L "
+                            (RMR:Num length 1) " m  |  KERB "
+                            (RMR:Num kerb 3) " m")
+                    (* 2.2 s) "RMR-LABEL" "RMR-C-ROAD" *RMR-BRAND-INK*)
+          (princ (strcat "\nRoad drawn: " (RMR:Num length 1) " m of "
+                         (RMR:Num width 2) " m carriageway, area "
+                         (RMR:Num (* length width) 0) " sq m."))
+          (setq *RMR-CIVIL-LOG*
+            (append *RMR-CIVIL-LOG*
+                    (list (list "ROAD" type (RMR:Num length 1)
+                                (RMR:Num (* length width) 0)))))
+        )
+      )
+    )
+  )
+  (princ)
+)
+
+;;; --- kerb run with a corner radius ---------------------------------------------------------------
+(defun C:RMR-KERB (/ p1 p2 radius s ang steps i t cx cy px py prevx prevy)
+  (RMR:EnsureReady)
+  (setq p1 (getpoint "\nStart of the kerb: "))
+  (if p1
+    (progn
+      (setq p2 (getpoint p1 "\nEnd of the kerb: "))
+      (if p2
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (setq ang (angle p1 p2))
+          (RMR:Line p1 p2 "RMR-C-KERB" *RMR-BRAND-TERRA*)
+          (setq radius (RMR:PromptReal "Corner radius in m <0 for none>" 0.0))
+          (if (> radius 0.0)
+            (progn
+              ;; a quarter arc turning through 90 degrees at the end point
+              (setq cx (- (car p2) (* radius (cos ang))))
+              (setq cy (- (cadr p2) (* radius (sin ang))))
+              (setq steps 10)
+              (setq i 0)
+              (while (<= i steps)
+                (setq t (+ ang (* 1.5708 (/ (float i) steps))))
+                (setq px (+ cx (* radius (cos t))))
+                (setq py (+ cy (* radius (sin t))))
+                (if (> i 0)
+                  (RMR:Line (list prevx prevy 0.0) (list px py 0.0)
+                            "RMR-C-KERB" *RMR-BRAND-TERRA*)
+                )
+                (setq prevx px)
+                (setq prevy py)
+                (setq i (1+ i))
+              )
+              (princ (strcat "\nRadiused corner: " (RMR:Num radius 1) " m."))
+            )
+          )
+          (RMR:Text (RMR:PT+ p1 (* 1.5 s) (* 2.6 s))
+                    (strcat "KERB  " (RMR:Num (RMR:Dist p1 p2) 1)
+                            " m  |  UPSTAND 125 mm")
+                    (* 1.9 s) "RMR-NOTE" "RMR-C-KERB" *RMR-BRAND-INK*)
+          (setq *RMR-CIVIL-LOG*
+            (append *RMR-CIVIL-LOG*
+                    (list (list "KERB" "KERB" (RMR:Num (RMR:Dist p1 p2) 1)
+                                ""))))
+        )
+      )
+    )
+  )
+  (princ)
+)
+
+;;; --- road markings -------------------------------------------------------------------------------
+(defun C:RMR-ROADMARK (/ keys mark spec p1 p2 s ang nx ny len run i px py
+                      width total)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-ROADMARK-SPECS*))
+  (setq mark (RMR:PromptKeyword "Marking" keys "CENTRE"))
+  (setq spec (RMR:MarkSpec mark))
+  (if spec
+    (progn
+      (setq p1 (getpoint "\nStart of the marking run: "))
+      (if p1
+        (progn
+          (setq p2 (getpoint p1 "\nEnd of the marking run: "))
+          (if p2
+            (progn
+              (setq s (RMR:Scaled 1.0))
+              (setq ang (angle p1 p2))
+              (setq nx (- (sin ang)))
+              (setq ny (cos ang))
+              (setq len (RMR:Dist p1 p2))
+              (setq width (/ (float (nth 1 spec)) 1000.0))
+              (setq run (if (> (nth 2 spec) 0) (/ (float (nth 2 spec)) 1000.0) 0.0))
+              (cond
+                ((= run 0.0)
+                  ;; a continuous line
+                  (RMR:Solid p1 len (max width (* 0.15 s)) "RMR-C-MARK"
+                             *RMR-BRAND-SAND*))
+                ((= (strcase mark) "HATCH")
+                  ;; diagonal hatching between two kerb lines
+                  (setq i 0)
+                  (while (< i 6)
+                    (setq px (+ (car p1) (* i (/ len 6.0))))
+                    (RMR:Line (list px (- (cadr p1) (* 2.0 s)) 0.0)
+                              (list (+ px (* 4.0 s)) (+ (cadr p1) (* 2.0 s)) 0.0)
+                              "RMR-C-MARK" *RMR-BRAND-SAND*)
+                    (setq i (1+ i))
+                  ))
+                (T
+                  ;; a broken line: mark 4 m, gap 4 m, stepped along the run
+                  (setq i 0)
+                  (setq total 0.0)
+                  (while (< total len)
+                    (setq px (+ (car p1) (* total (cos ang))))
+                    (setq py (+ (cadr p1) (* total (sin ang))))
+                    (RMR:Line (list px py 0.0)
+                              (list (+ px (* run (cos ang)))
+                                    (+ py (* run (sin ang))) 0.0)
+                              "RMR-C-MARK" *RMR-BRAND-SAND*)
+                    (setq total (+ total (* 2.0 run)))
+                    (setq i (1+ i))
+                  ))
+              )
+              (princ (strcat "\n" mark " marking drawn over "
+                             (RMR:Num len 1) " m."))
+              (setq *RMR-CIVIL-LOG*
+                (append *RMR-CIVIL-LOG*
+                        (list (list "MARK" mark (RMR:Num len 1) ""))))
+            )
+          )
+        )
+      )
+    )
+  )
+  (princ)
+)
+
+;;; --- longitudinal profile ------------------------------------------------------------------------
+(defun C:RMR-ROADPROFILE (/ p1 p2 s length cl1 cl2 interval exagg base x0 y0
+                          datum band n i chain level px py prevx prevy grade
+                          chains)
+  (RMR:EnsureReady)
+  (setq p1 (getpoint "\nStart of the length on plan: "))
+  (if p1
+    (progn
+      (setq p2 (getpoint p1 "\nEnd of the length on plan: "))
+      (if p2
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (setq length (RMR:Dist p1 p2))
+          (setq cl1 (RMR:PromptReal "Level at the start in m" 24.5))
+          (setq cl2 (RMR:PromptReal "Level at the end in m" 25.3))
+          (setq interval (RMR:PromptReal "Chainage interval in m" 10.0))
+          (setq exagg (RMR:PromptReal "Vertical exaggeration" 4.0))
+          (setq chains (RMR:Chainages
+                         (list p1 (RMR:PT+ p1 length 0.0))))
+          (setq base (getpoint "\nBottom-left of the profile band: "))
+          (if base
+            (progn
+              (setq x0 (car base))
+              (setq y0 (cadr base))
+              (setq datum (min cl1 cl2))
+              (setq band (* 18.0 s))
+              (setq n (fix (/ length (max interval 0.001))))
+              (if (< n 1) (setq n 1))
+              (setq prevx nil)
+              (setq i 0)
+              (while (<= i n)
+                (setq chain (* i (/ length n)))
+                (setq level (+ cl1 (* (- cl2 cl1) (/ chain length))))
+                (setq px (+ x0 (* 150.0 s (/ chain length))))
+                (setq py (+ y0 (* exagg s (- level datum))))
+                (if prevx
+                  (RMR:Line (list prevx prevy 0.0) (list px py 0.0)
+                            "RMR-C-ROAD" *RMR-BRAND-TERRA*)
+                )
+                ;; chainage tick and level callout at every station
+                (RMR:Line (list px y0 0.0) (list px (- y0 (* 2.4 s)) 0.0)
+                          "RMR-C-PROFILE" *RMR-BRAND-SLATE*)
+                (RMR:Text (list px (- y0 (* 5.0 s))) (RMR:Num chain 0)
+                          (* 1.7 s) "RMR-NUMBER" "RMR-C-PROFILE"
+                          *RMR-BRAND-INK*)
+                (RMR:Text (list px (+ py (* 1.6 s))) (RMR:Num level 2)
+                          (* 1.7 s) "RMR-NUMBER" "RMR-C-PROFILE"
+                          *RMR-BRAND-TEAL*)
+                (setq prevx px)
+                (setq prevy py)
+                (setq i (1+ i))
+              )
+              (RMR:Line (list x0 (- y0 (* 7.0 s)) 0.0)
+                        (list (+ x0 (* 150.0 s)) (- y0 (* 7.0 s)) 0.0)
+                        "RMR-C-PROFILE" *RMR-BRAND-INK*)
+              (setq grade (RMR:GradePercent (- cl2 cl1) length))
+              (RMR:Text (list x0 (+ y0 band (* 9.0 s)))
+                        (strcat "LONGITUDINAL PROFILE  |  L " (RMR:Num length 1)
+                                " m  |  " (RMR:GradeText (abs (- cl2 cl1))
+                                                           length)
+                                "  |  " (RMR:Num grade 2) " per cent  |  datum "
+                                (RMR:Num datum 2))
+                        (* 2.3 s) "RMR-HEAD" "RMR-C-PROFILE" *RMR-BRAND-TERRA*)
+              (RMR:Text (list x0 (+ y0 band (* 4.0 s)))
+                        (strcat "plan length " (RMR:Num (car (last chains)) 1)
+                        " m  |  vertical exaggeration 1:" (RMR:Num exagg 1)
+                                "  |  chainages at " (RMR:Num interval 0)
+                                " m  |  levels in metres AOD")
+                        (* 1.8 s) "RMR-NOTE" "RMR-C-PROFILE" *RMR-BRAND-SLATE*)
+              (princ (strcat "\nProfile drawn: " (RMR:Num grade 2)
+                             " per cent over " (RMR:Num length 1) " m."))
+              (setq *RMR-CIVIL-LOG*
+                (append *RMR-CIVIL-LOG*
+                        (list (list "PROFILE" (RMR:Num length 1)
+                                    (RMR:Num grade 2) ""))))
+            )
+          )
+        )
+      )
+    )
+  )
+  (princ)
+)
+
+;;; --- contours ------------------------------------------------------------------------------------
+(defun C:RMR-CONTOUR (/ keys interval corner w d la lb lc s gx gy i lvl pts
+                     first firstlevel)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-CONTOUR-SPECS*))
+  (setq interval (atof (RMR:PromptKeyword "Contour interval in m" keys "0.25")))
+  (setq corner (getpoint "\nLower-left corner of the site rectangle: "))
+  (if corner
+    (progn
+      (setq w (RMR:PromptReal "Site width in m" 60.0))
+      (setq d (RMR:PromptReal "Site depth in m" 40.0))
+      (setq la (RMR:PromptReal "Level at the lower-left corner" 24.0))
+      (setq lb (RMR:PromptReal "Level at the lower-right corner" 25.5))
+      (setq lc (RMR:PromptReal "Level at the upper-left corner" 24.8))
+      (setq s (RMR:Scaled 1.0))
+      (setq gx (/ (- lb la) w))
+      (setq gy (/ (- lc la) d))
+      (RMR:Rect corner w d "RMR-C-SITE" *RMR-BRAND-SLATE*)
+      ;; contours of a plane are straight: join the hits on opposite edges.
+      (setq firstlevel (* interval (fix (/ (min la lb lc) interval))))
+      (if (< firstlevel (min la lb lc)) (setq firstlevel (+ firstlevel interval)))
+      (setq i 0)
+      (while (<= i 40)
+        (setq lvl (+ firstlevel (* i interval)))
+        (setq pts '())
+        (if (and (/= gy 0.0) (>= lvl la) (<= lvl (+ la (* gy d))))
+          (setq pts (append pts
+                        (list (list (car corner)
+                                    (+ (cadr corner) (/ (- lvl la) gy)) 0.0)))))
+        (if (and (/= gy 0.0) (>= lvl lb) (<= lvl (+ lb (* gy d))))
+          (setq pts (append pts
+                        (list (list (+ (car corner) w)
+                                    (+ (cadr corner) (/ (- lvl lb) gy)) 0.0)))))
+        (if (and (/= gx 0.0) (>= lvl la) (<= lvl lb))
+          (setq pts (append pts
+                        (list (list (+ (car corner) (/ (- lvl la) gx))
+                                    (cadr corner) 0.0)))))
+        (if (and (/= gx 0.0) (>= lvl lc) (<= lvl (+ lc (* gx w))))
+          (setq pts (append pts
+                        (list (list (+ (car corner) (/ (- lvl lc) gx))
+                                    (+ (cadr corner) d) 0.0)))))
+        (if (>= (length pts) 2)
+          (progn
+            (RMR:Line (nth 0 pts) (nth 1 pts) "RMR-C-CONTOUR"
+                      (if (= (rem i 4) 0) *RMR-BRAND-TERRA*
+                        *RMR-BRAND-SAND*))
+            (RMR:Text (RMR:PT+ (nth 0 pts) (* 1.0 s) 0.0)
+                      (RMR:Num lvl 2) (* 1.8 s) "RMR-NUMBER" "RMR-C-CONTOUR"
+                      *RMR-BRAND-TERRA*)))
+        (setq i (1+ i))
+      )
+      (RMR:Text (RMR:PT+ corner 0.0 (* 3.0 s))
+                (strcat "CONTOURS  |  " (RMR:Num interval 2)
+                        " m interval  |  fall " (RMR:Num gx 3) " and "
+                        (RMR:Num gy 3) " m per m")
+                (* 2.1 s) "RMR-HEAD" "RMR-C-CONTOUR" *RMR-BRAND-INK*)
+      (princ (strcat "\nContours drawn at " (RMR:Num interval 2)
+                     " m intervals."))
+      (setq *RMR-CIVIL-LOG*
+        (append *RMR-CIVIL-LOG*
+                (list (list "CONTOUR" (RMR:Num interval 2) "" ""))))
+    )
+  )
+  (princ)
+)
+
+;;; --- cut and fill --------------------------------------------------------------------------------
+(defun C:RMR-CUTFILL (/ area existing proposed depth cut fill bulking volume
+                    base s band sign)
+  (RMR:EnsureReady)
+  (setq area (RMR:PromptReal "Area of the platform in sq m" 2500.0))
+  (setq existing (RMR:PromptReal "Average existing level in m" 24.60))
+  (setq proposed (RMR:PromptReal "Proposed platform level in m" 25.10))
+  (setq depth (- proposed existing))
+  (setq bulking (RMR:PromptReal "Cut bulking factor" 1.25))
+  (setq cut 0.0)
+  (setq fill 0.0)
+  (if (> depth 0.0)
+    (setq fill (* area depth))
+    (setq cut (* area (abs depth)))
+  )
+  (setq volume (* (max cut fill) bulking))
+  (princ (strcat "\n" (if (> depth 0.0) "FILL " "CUT  ")
+                 (RMR:Num (max cut fill) 0) " cu m  |  bulked "
+                 (RMR:Num volume 0) " cu m"))
+  (setq base (getpoint "\nBottom-left of the cut and fill section: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (setq band (* 14.0 s))
+      (setq sign (if (> depth 0.0) 1.0 -1.0))
+      ;; existing ground line and the proposed platform line
+      (RMR:Line base (RMR:PT+ base 120.0 0.0) "RMR-C-EARTH"
+                *RMR-BRAND-SLATE*)
+      (RMR:Line (RMR:PT+ base 0.0 (* sign band))
+                (RMR:PT+ base 120.0 (* sign band)) "RMR-C-EARTH"
+                (if (> depth 0.0) *RMR-BRAND-TEAL* *RMR-BRAND-TERRA*))
+      ;; the material moved: sand for fill, gold for cut
+      (RMR:Solid (RMR:PT+ base 10.0 (if (> depth 0.0) 0.0 (- band)))
+                 100.0 band "RMR-C-EARTH"
+                 (if (> depth 0.0) *RMR-BRAND-SAND* *RMR-BRAND-GOLD*))
+      (RMR:Line (RMR:PT+ base 10.0 (* sign band))
+                (RMR:PT+ base 10.0 0.0) "RMR-C-EARTH" *RMR-BRAND-INK*)
+      (RMR:Line (RMR:PT+ base 110.0 (* sign band))
+                (RMR:PT+ base 110.0 0.0) "RMR-C-EARTH" *RMR-BRAND-INK*)
+      (RMR:Text (RMR:PT+ base 12.0 (+ (* sign band) (* 3.0 s)))
+                (if (> depth 0.0) "FILL" "CUT") (* 2.4 s) "RMR-HEAD"
+                "RMR-C-EARTH" (if (> depth 0.0) *RMR-BRAND-TEAL*
+                                *RMR-BRAND-TERRA*))
+      (RMR:Text (RMR:PT+ base 0.0 (* 30.0 s))
+                (strcat "CUT AND FILL  |  " (RMR:Num area 0) " sq m  |  depth "
+                        (RMR:Num depth 2) " m")
+                (* 2.1 s) "RMR-HEAD" "RMR-C-EARTH" *RMR-BRAND-INK*)
+      (RMR:Text (RMR:PT+ base 0.0 (* 24.0 s))
+                (strcat "CUT " (RMR:Num cut 0) " cu m  |  FILL "
+                        (RMR:Num fill 0) " cu m  |  bulked "
+                        (RMR:Num volume 0) " cu m")
+                (* 2.3 s) "RMR-NUMBER" "RMR-C-EARTH" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* 18.0 s))
+                (strcat "Existing " (RMR:Num existing 2) "  |  proposed "
+                        (RMR:Num proposed 2) "  |  bulking "
+                        (RMR:Num bulking 2))
+                (* 1.8 s) "RMR-NOTE" "RMR-C-EARTH" *RMR-BRAND-SLATE*)
+    )
+  )
+  (setq *RMR-CIVIL-LOG* (append *RMR-CIVIL-LOG*
+                            (list (list "EARTH" (RMR:Num cut 0)
+                                        (RMR:Num fill 0) ""))))
+  (princ)
+)
+
+;;; --- drainage run --------------------------------------------------------------------------------
+(defun C:RMR-DRAINAGE (/ keys type spec pts s i p1 p2 cover depth invert
+                     previnv grade rise run txt rows base total check
+                     minrun)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-DRAIN-SPECS*))
+  (setq type (RMR:PromptKeyword "Drainage type" keys "SURFACE"))
+  (setq spec (RMR:DrainSpec type))
+  (if spec
+    (progn
+      (setq pts (RMR:PathPoints "Drainage run, manhole to manhole"))
+      (if (>= (length pts) 2)
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (setq rows '())
+          (setq i 0)
+          (setq previnv nil)
+          (setq total 0.0)
+          (setq check 0)
+          (while (< i (length pts))
+            (setq p1 (nth i pts))
+            (setq cover (RMR:PromptReal
+                          (strcat "MH" (itoa (1+ i)) " cover level in m")
+                          (- 25.0 (* 0.02 i))))
+            (setq depth (RMR:PromptReal
+                          (strcat "MH" (itoa (1+ i)) " depth to invert in m")
+                          1.50))
+            (setq invert (- cover depth))
+            (if previnv
+              (progn
+                (setq run (RMR:Dist (nth (1- i) pts) p1))
+                (setq rise (- previnv invert))
+                (setq grade (RMR:GradeText rise run))
+                (setq total (+ total run))
+                ;; the fall must be at least 1 in MinRun over the pipe length
+                (setq minrun (float (nth 2 spec)))
+                (if (< rise (/ run minrun)) (setq check (1+ check)))
+                (RMR:Line (nth (1- i) pts) p1 "RMR-C-DRAIN" *RMR-BRAND-BLUE*)
+                (setq txt (strcat (itoa (nth 1 spec)) " dia  " grade))
+                (RMR:Text (RMR:Mid2D (nth (1- i) pts) p1) txt (* 1.9 s)
+                          "RMR-NOTE" "RMR-C-DRAIN" *RMR-BRAND-BLUE*)
+                (setq rows (append rows
+                              (list (list (strcat "P" (itoa i))
+                                          (RMR:Num run 1)
+                                          (RMR:Num previnv 2)
+                                          (RMR:Num invert 2) grade
+                                          (itoa (nth 1 spec))))))
+              )
+            )
+            (RMR:Circle p1 (* 1.6 s) "RMR-C-MANHOLE" *RMR-BRAND-SLATE*)
+            (RMR:Text (RMR:PT+ p1 (* 2.4 s) (* 1.4 s))
+                      (strcat "MH" (itoa (1+ i))) (* 1.9 s) "RMR-LABEL"
+                      "RMR-C-MANHOLE" *RMR-BRAND-INK*)
+            (RMR:Text (RMR:PT+ p1 (* 2.4 s) (- (* 2.0 s)))
+                      (strcat "CL " (RMR:Num cover 2) "  IL " (RMR:Num invert 2))
+                      (* 1.7 s) "RMR-NOTE" "RMR-C-MANHOLE" *RMR-BRAND-SLATE*)
+            (setq previnv invert)
+            (setq i (1+ i))
+          )
+          (setq base (getpoint "\nTop-left of the drainage schedule <Enter to skip>: "))
+          (if base
+            (RMR:DocTable base "DRAINAGE SCHEDULE  |  RMR-DRAINAGE"
+                          (strcat (nth 0 spec) "  |  " (RMR:Num total 1)
+                                  " m  |  minimum " (RMR:GradeText (nth 1 spec)
+                                                                   (nth 2 spec)))
+                          '("PIPE" "LENGTH" "INVERT UP" "INVERT DN" "GRADIENT" "DIA")
+                          (list (* 20.0 s) (* 22.0 s) (* 26.0 s) (* 26.0 s)
+                                (* 26.0 s) (* 18.0 s))
+                          rows nil s)
+          )
+          (princ (strcat "\n" (itoa (length rows)) " pipes, " (RMR:Num total 1)
+                         " m  |  " (itoa check)
+                         " below the minimum gradient."))
+          (setq *RMR-CIVIL-LOG*
+            (append *RMR-CIVIL-LOG*
+                    (list (list "DRAIN" type (RMR:Num total 1)
+                                (itoa check)))))
+        )
+      )
+    )
+  )
+  (princ)
+)
+
+;;; --- manhole -------------------------------------------------------------------------------------
+(defun C:RMR-MANHOLE (/ keys type spec p cover depth s invert)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-MANHOLE-SPECS*))
+  (setq type (RMR:PromptKeyword "Manhole type" keys "MH-SW"))
+  (setq spec (RMR:ManholeSpec type))
+  (if spec
+    (progn
+      (setq p (getpoint "\nCentre of the manhole: "))
+      (if p
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (setq cover (RMR:PromptReal "Cover level in m" 25.00))
+          (setq depth (RMR:PromptReal "Depth to invert in m" (nth 3 spec)))
+          (setq invert (- cover depth))
+          (RMR:Circle p (* 0.5 (/ (float (nth 1 spec)) 1000.0))
+                      "RMR-C-MANHOLE" *RMR-BRAND-SLATE*)
+          (RMR:Circle p (* 0.8 s) "RMR-C-MANHOLE" *RMR-BRAND-INK*)
+          (RMR:Text (RMR:PT+ p (* 2.0 s) (* 2.0 s)) (nth 0 spec) (* 2.2 s)
+                    "RMR-HEAD" "RMR-C-MANHOLE" *RMR-BRAND-INK*)
+          (RMR:Text (RMR:PT+ p (* 2.0 s) (- (* 0.4 s)))
+                    (strcat "CL " (RMR:Num cover 2)) (* 1.8 s) "RMR-NUMBER"
+                    "RMR-C-MANHOLE" *RMR-BRAND-TERRA*)
+          (RMR:Text (RMR:PT+ p (* 2.0 s) (- (* 2.8 s)))
+                    (strcat "IL " (RMR:Num invert 2) "  D " (RMR:Num depth 2)
+                            "  " (nth 2 spec)) (* 1.7 s) "RMR-NOTE"
+                    "RMR-C-MANHOLE" *RMR-BRAND-SLATE*)
+          (princ (strcat "\n" type " placed, invert " (RMR:Num invert 2) " m."))
+          (setq *RMR-CIVIL-LOG* (append *RMR-CIVIL-LOG*
+                                    (list (list "MANHOLE" type
+                                                (RMR:Num invert 2) ""))))
+        )
+      )
+    )
+  )
+  (princ)
+)
+
+;;; --- gully ---------------------------------------------------------------------------------------
+(defun C:RMR-GULLY (/ p s n lead drain i px py)
+  (RMR:EnsureReady)
+  (setq p (getpoint "\nFirst gully centre: "))
+  (if p
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (setq n (RMR:PromptInt "Number of gullies in the run" 4))
+      (setq lead (RMR:PromptReal "Maximum spacing in m" 25.0))
+      (setq drain (getpoint p "\nDirection to the drain connection: "))
+      (setq i 0)
+      (while (< i n)
+        (setq px (+ (car p) (* i lead (cos (angle p drain)))))
+        (setq py (+ (cadr p) (* i lead (sin (angle p drain)))))
+        (RMR:Rect (list px py 0.0) (* 3.0 s) (* 1.4 s) "RMR-C-MANHOLE"
+                  *RMR-BRAND-SLATE*)
+        (RMR:Line (list px py 0.0) (list (+ px (* 1.5 s)) (+ py (* 1.5 s)))
+                  "RMR-C-DRAIN" *RMR-BRAND-BLUE*)
+        (RMR:Text (list (+ px (* 2.0 s)) (- py (* 0.4 s)))
+                  (strcat "G" (itoa (1+ i))) (* 1.8 s) "RMR-LABEL"
+                  "RMR-C-MANHOLE" *RMR-BRAND-INK*)
+        (setq i (1+ i))
+      )
+      (princ (strcat "\n" (itoa n) " gullies at " (RMR:Num lead 1)
+                     " m centres."))
+      (setq *RMR-CIVIL-LOG* (append *RMR-CIVIL-LOG*
+                                (list (list "GULLY" "GULLY" (itoa n) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; --- paving layout -------------------------------------------------------------------------------
+(defun C:RMR-PAVING (/ keys pattern bond corner w d bay joint i j px py s
+                   rows cols area surface)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-BOND-SPECS*))
+  (setq pattern (RMR:PromptKeyword "Bond pattern" keys "RUNNING"))
+  (setq bond (RMR:TableSpec pattern *RMR-BOND-SPECS*))
+  (if bond
+    (progn
+      (setq corner (getpoint "\nLower-left corner of the paved area: "))
+      (if corner
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (setq w (RMR:PromptReal "Paved width in m" 12.0))
+          (setq d (RMR:PromptReal "Paved depth in m" 8.0))
+          (setq surface (RMR:SurfaceSpec "BLOCK"))
+          (setq bay (RMR:PromptReal "Unit size in mm" 200.0))
+          (setq joint (RMR:PromptReal "Joint width in mm" 3.0))
+          (setq area (* w d))
+          (RMR:Rect corner w d "RMR-C-PAVING" *RMR-BRAND-SLATE*)
+          (setq cols (fix (/ w (/ (+ bay joint) 1000.0))))
+          (setq rows (fix (/ d (/ (+ bay joint) 1000.0))))
+          (setq i 0)
+          (while (<= i cols)
+            (RMR:Line (RMR:PT+ corner (* i (/ (+ bay joint) 1000.0)) 0.0)
+                      (RMR:PT+ corner (* i (/ (+ bay joint) 1000.0)) d)
+                      "RMR-C-PAVING" *RMR-BRAND-SAND*)
+            (setq i (1+ i))
+          )
+          (setq j 0)
+          (while (<= j rows)
+            (setq py (RMR:PT+ corner 0.0 (* j (/ (+ bay joint) 1000.0))))
+            (setq px (if (= (rem j 2) 1)
+                       (RMR:PT+ py (* (atof (nth 1 bond)) (/ (+ bay joint) 1000.0))
+                               0.0)
+                       py))
+            (RMR:Line px (RMR:PT+ px w 0.0) "RMR-C-PAVING" *RMR-BRAND-SAND*)
+            (setq j (1+ j))
+          )
+          (RMR:Text (RMR:PT+ corner 0.0 (* 2.5 s))
+                    (strcat "PAVING  " pattern "  |  " (RMR:Num area 1)
+                            " sq m  |  " (RMR:Num bay 0) " mm units")
+                    (* 2.2 s) "RMR-HEAD" "RMR-C-PAVING" *RMR-BRAND-INK*)
+          (RMR:Text (RMR:PT+ corner 0.0 (- (* 1.5 s)))
+                    (strcat "cols " (itoa cols) "  rows " (itoa rows)
+                            "  units " (itoa (* cols rows)) "  |  "
+                            (nth 3 surface))
+                    (* 1.8 s) "RMR-NOTE" "RMR-C-PAVING" *RMR-BRAND-SLATE*)
+          (princ (strcat "\nPaving drawn: " (RMR:Num area 1) " sq m, "
+                         (itoa (* cols rows)) " units."))
+          (setq *RMR-CIVIL-LOG* (append *RMR-CIVIL-LOG*
+                                    (list (list "PAVING" pattern
+                                                (RMR:Num area 1) ""))))
+        )
+      )
+    )
+  )
+  (princ)
+)
+
+;;; --- external works schedule ---------------------------------------------------------------------
+(defun C:RMR-EXTWORKS (/ base s rows spec qty cost total i)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq total 0.0)
+  (foreach spec *RMR-EXTWORKS-SPECS*
+    (setq spec (RMR:ExtSpec (nth 0 spec)))
+    (setq qty (RMR:PromptReal (strcat (nth 0 spec) " quantity in "
+                                      (nth 1 spec)) 0.0))
+    (if (> qty 0.0)
+      (progn
+        (setq cost (* qty (float (nth 2 spec))))
+        (setq total (+ total cost))
+        (setq rows (append rows
+                      (list (list (nth 0 spec) (nth 1 spec) (RMR:Num qty 1)
+                                  (RMR:Num (float (nth 2 spec)) 2)
+                                  (RMR:Num cost 0)))))
+      )
+    )
+  )
+  (if rows
+    (progn
+      (setq base (getpoint "\nTop-left of the external works schedule: "))
+      (if base
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (RMR:DocTable base "EXTERNAL WORKS SCHEDULE  |  RMR-EXTWORKS"
+                        (strcat (itoa (length rows)) " items  |  total "
+                                (RMR:Num total 0))
+                        '("ITEM" "UNIT" "QTY" "RATE" "AMOUNT")
+                        (list (* 40.0 s) (* 20.0 s) (* 26.0 s) (* 24.0 s)
+                              (* 28.0 s))
+                        rows nil s)
+          (princ (strcat "\nExternal works: " (itoa (length rows))
+                         " items, " (RMR:Num total 0) " total."))
+        )
+      )
+      (setq *RMR-CIVIL-LOG* (append *RMR-CIVIL-LOG*
+                                (list (list "WORKS" (itoa (length rows))
+                                            (RMR:Num total 0) ""))))
+    )
+    (princ "\nNo quantities entered.")
+  )
+  (princ)
+)
+
+;;; --- civil report --------------------------------------------------------------------------------
+(defun C:RMR-CIVILREPORT (/ path lines row item)
+  (RMR:EnsureReady)
+  (princ "\nRooMNRooF civil report: site, drainage and earthworks this session.")
+  (setq path (getfiled "Save the civil report"
+                       "RooMNRooF_Civil_Report.txt" "txt" 1))
+  (if path
+    (progn
+      (setq lines (list "RooMNRooF SITE, CIVIL AND INFRASTRUCTURE REPORT"
+                        (strcat "Project: " (RMR:ProjectValue "PROJECT" ""))
+                        (strcat "Date: " (RMR:TodayDate))
+                        ""
+                        "ROAD TYPES"))
+      (foreach item *RMR-ROAD-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (nth 0 item) "  "
+                                      (RMR:Num (float (nth 1 item)) 2)
+                                      " m  kerb "
+                                      (RMR:Num (float (nth 2 item)) 3))))))
+      (setq lines (append lines (list "" "DRAINAGE TYPES")))
+      (foreach item *RMR-DRAIN-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (nth 0 item) "  "
+                                      (itoa (nth 1 item)) " mm  min "
+                                      (RMR:GradeText (nth 2 item)
+                                                     (nth 3 item)))))))
+      (setq lines (append lines (list "" "WORK THIS SESSION")))
+      (if *RMR-CIVIL-LOG*
+        (progn
+          (foreach row *RMR-CIVIL-LOG*
+            (setq lines (append lines
+                            (list (strcat "  " (nth 0 row) "  " (nth 1 row)
+                                          "  " (nth 2 row) "  " (nth 3 row))))))
+        )
+        (setq lines (append lines (list "  Nothing recorded in this session.")))
+      )
+      (if (RMR:WriteLines path lines)
+        (princ (strcat "\nCivil report written: " path))
         (princ "\nCould not write the report.")
       )
     )

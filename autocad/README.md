@@ -1,4 +1,4 @@
-# RooMNRooF PRO 2D AutoCAD Standard — 14.0 ENERGY AND SUSTAINABILITY SUITE
+# RooMNRooF PRO 2D AutoCAD Standard — 15.0 SITE, CIVIL AND INFRASTRUCTURE SUITE
 
 `RooMNRooF_Master.lsp` is a professional, metric AutoLISP generator for a modern
 consultant 2D CAD standard. It creates a consistent visual system rather than only a
@@ -59,9 +59,16 @@ energy demand and operational rating, an operational carbon footprint,
 photovoltaic and low carbon option appraisals with payback, a water
 consumption check against benchmarks, a BRE average daylight factor, an
 overheating check, an embodied carbon estimate and a sustainability report,
-all on a new **SUSTAINABILITY** layer group `RMR-ES-`).
+all on a new **SUSTAINABILITY** layer group `RMR-ES-`) plus the
+15.0 site, civil and infrastructure suite (a road corridor whose kerb lines
+are a true mitred offset of the centreline, radiused kerb returns, road
+markings, a longitudinal profile with chainages and levels, plane-fit
+contours, cut and fill volumes with a bulking factor, drainage runs with
+invert levels and a minimum gradient check, manholes and gullies, paving
+bond layouts, an external works schedule and a civil report, all on a new
+**SITE** layer group `RMR-C-`).
 
-Version string inside the LISP: `*RMR-VERSION* = "14.0 ENERGY AND SUSTAINABILITY SUITE"`.
+Version string inside the LISP: `*RMR-VERSION* = "15.0 SITE, CIVIL AND INFRASTRUCTURE SUITE"`.
 
 ## Package contents
 
@@ -94,6 +101,7 @@ Version string inside the LISP: `*RMR-VERSION* = "14.0 ENERGY AND SUSTAINABILITY
 | `preview/RooMNRooF_PRO_Facility_Management_Suite.png` | Rendered facility management sheet. |
 | `preview/RooMNRooF_PRO_Energy_Sustainability_Suite.dxf` | A1 sheet showing the 14.0 energy suite: an external wall section reduced to its U value and verdict, the U value schedule, a thermal bridge table with a junction diagram and its total W/K, energy demand with the operational rating ladder, photovoltaic array with payback, a water fixture table against the benchmarks, daylight factor and overheating panels, operational and embodied carbon, the sustainability report cover and a low carbon payback comparison. |
 | `preview/RooMNRooF_PRO_Energy_Sustainability_Suite.png` | Rendered energy and sustainability sheet. |
+| `preview/RooMNRooF_PRO_Site_Civil_Infrastructure_Suite.dxf` | A1 sheet showing the 15.0 site and civil suite: a road corridor with offset kerb lines and a kerb section, the road type table, a longitudinal profile with its chainages and levels, contours over a site with a cut and fill section, a drainage run with its invert schedule, manholes, a gully run, two paving bonds, the external works schedule with its total, the marking standards and the civil report. |
 | `tools/rmr_lint.py` | Standalone static checker that validates the LISP structure before delivery. |
 | `tools/make_preview_dxf.py` | Regenerates the preview DXF/PNGs directly from the LISP data tables (needs `ezdxf`, `matplotlib`). |
 | `tools/check_preview_sheets.py` | Layout audit for the generated sheets: text outside the frame and copy that would overprint other copy. |
@@ -113,7 +121,7 @@ inside AutoCAD by loading the LISP and running `RMR-SAVE-TEMPLATE`.
 additionally refreshes the RMR-owned text styles to the PRO font stack; set
 `*RMR-FORCE-STYLE-REFRESH*` to `T` to force the same refresh from `RMR-MASTER`.
 
-## Command reference (165 commands)
+## Command reference (177 commands)
 
 ### Setup, palette and templates
 | Command | What it does |
@@ -259,7 +267,7 @@ additionally refreshes the RMR-owned text styles to the PRO font stack; set
 | Command | What it does |
 | --- | --- |
 | `RMR-ALIAS` | Discovers every `C:RMR-*` command from the symbol table, registers a short alias for each one (`RMR-AXO` → `RAXO`) with `vlax-add-cmd`, and writes ready-to-paste lines to `RooMNRooF.pgp`. Because the list is discovered at run time it can never fall out of step with the code. |
-| `RMR-TOOLPALETTE` | Writes `RooMNRooF.mnu`: a pull-down menu with 14 sections — one per suite, covering all 111 commands — plus a floating toolbar. Load it with `MENULOAD` (or `CUILOAD` on newer builds). |
+| `RMR-TOOLPALETTE` | Writes `RooMNRooF.mnu`: a pull-down menu with 21 sections — one per suite, covering all 177 commands — plus a floating toolbar. Load it with `MENULOAD` (or `CUILOAD` on newer builds). |
 | `RMR-AUTO` | Runs the scripted sequence in `*RMR-AUTO-SEQUENCE*` (build the standard, set the scale, force ByLayer, write the drawing properties, audit stray layers, write the aliases, purge and audit) and writes `RooMNRooF_Automation_Log.txt` beside the drawing. |
 | `RMR-BATCH` | Picks any drawing in a folder, asks which commands to run, and writes `RooMNRooF-Batch.scr` that opens every `.dwg` in that folder, runs the steps and saves and closes. Review it first, then run it with `SCRIPT`. |
 
@@ -318,6 +326,22 @@ additionally refreshes the RMR-owned text styles to the PRO font stack; set
 | `RMR-LZC` | Low carbon technology appraisal from `*RMR-LZC-SPECS*`: installed capacity to annual output, capital, carbon saved and unit cost. |
 | `RMR-EMBODIED` | Embodied carbon, A1 to A3: steel, concrete and timber mass per square metre plus a glazed area, against the material factors in `*RMR-CARBON-SPECS*`. |
 | `RMR-ESREPORT` | Sustainability report for the session: every fabric target, every check run, and the editable-table note, written to a text file. |
+
+### Site, civil and infrastructure suite (new in 15.0)
+| Command | What it does |
+| --- | --- |
+| `RMR-ROAD` | Road corridor from `*RMR-ROAD-SPECS*`: pick the centreline, and it draws the centre line plus both kerb lines as a true mitred offset of half the carriageway, labels the type, width and length, reports the area in square metres and logs the road to `*RMR-CIVIL-LOG*`. |
+| `RMR-KERB` | A kerb run between two picks with an optional radiused return: a quarter arc at the end point, an upstand note and the run length. |
+| `RMR-ROADMARK` | Road marking along a picked path from `*RMR-ROADMARK-SPECS*`: centre, lane, edge, give way, hatching or parking bay, with the width and the gap honoured along the run. |
+| `RMR-ROADPROFILE` | Longitudinal profile: give the plan length, the level at each end, the chainage interval and a vertical exaggeration, and it draws the grade line over a chainage axis with a tick, a chainage and a level at every station, then states the gradient as 1:N and as a percentage. |
+| `RMR-CONTOUR` | Contours over a site rectangle from the levels at three corners. The ground is treated as a plane, so every contour is a straight line and the command joins the crossings on the opposite edges, labelling each contour with its level. |
+| `RMR-CUTFILL` | Cut and fill from the area, the average existing level, the proposed platform level and a bulking factor: it reports cut and fill in cubic metres, bulked volume, and draws an existing ground line against the proposed platform with the material between them. |
+| `RMR-DRAINAGE` | Drainage run along a picked path from `*RMR-DRAIN-SPECS*`: cover level and depth at every point, invert levels, the gradient of each leg as 1:N, a schedule, and a count of the legs that fall short of the minimum gradient in the table. |
+| `RMR-MANHOLE` | Manhole or chamber in plan and in a schedule row: diameter and class from `*RMR-MANHOLE-SPECS*`, cover level, depth and invert level. |
+| `RMR-GULLY` | Gully run at a set spacing along a picked path, each gully drawn as a chamber with its connecting pipe, numbered and logged. |
+| `RMR-PAVING` | Paving layout: pick the area and the bond from `*RMR-BOND-SPECS*`, and it draws the bond lines, counts the rows and columns of units and reports the area. |
+| `RMR-EXTWORKS` | External works schedule: asks a quantity for every item in `*RMR-EXTWORKS-SPECS*`, prices it at the table rate, draws a five column schedule and reports the total. |
+| `RMR-CIVILREPORT` | Civil report for the session: the road, drainage, manhole and earthwork tables beside everything `*RMR-CIVIL-LOG*` recorded, written to a text file. |
 
 ### Facility management suite (new in 13.0)
 | Command | What it does |
@@ -449,9 +473,22 @@ All visual data lives in plain editable tables near the top of the LISP:
 - `*RMR-OVERHEAT-LIMITS*` — `(Key Threshold_C Note)`, 4 uses
 - `*RMR-CARBON-SPECS*` — `(Material kgCO2PerKg Density_kgm3 Note)`,
   10 materials
+- `*RMR-ROAD-SPECS*` — `(Type Width_m KerbRise_m Note)`, 6 roads
+  (ESTATE, ACCESS, FOOTWAY, CYCLEWAY, YARD, DRIVE)
+- `*RMR-DRAIN-SPECS*` — `(Type Diameter_mm MinRise MinRun Note)`, 6 pipe
+  types with the minimum gradient written as 1 in *MinRun*
+- `*RMR-MANHOLE-SPECS*` — `(Type Diameter_mm Class Depth_m Note)`, 6
+  chambers with their cover class (A15 to D400)
+- `*RMR-SURFACE-SPECS*` — `(Type CostPerSqm LifeYears Permeable Note)`,
+  6 surfacing types
+- `*RMR-EXTWORKS-SPECS*` — `(Item Unit Rate Note)`, 10 external works
+  items priced at a unit rate
+- `*RMR-ROADMARK-SPECS*` — `(Mark Width_mm Gap_mm Note)`, 6 markings
+- `*RMR-CONTOUR-SPECS*` — `(Interval_m Note)`, 5 contour intervals
+- `*RMR-BOND-SPECS*` — `(Pattern OffsetRatio Note)`, 4 paving bonds
 
 Groups currently shipped: **Control, Main Theme, Furniture, Structural, Plumbing,
-Services, Annotation, Presentation**. Version 4.0 adds `RMR-A-MATCH` (match / break / cut
+Services, Facility, Sustainability, Site, Annotation, Presentation**. Version 4.0 adds `RMR-A-MATCH` (match / break / cut
 lines, phantom) and `RMR-PRES-VPORT` (viewport frames and labels) to those groups.
 Version 11.0 adds the whole **Services** group — `RMR-E-DUCT`, `RMR-E-GRILLE`,
 `RMR-E-PIPE`, `RMR-E-EQUIP`, `RMR-E-POWER`, `RMR-E-LIGHT`, `RMR-E-TRAY`,
@@ -460,7 +497,11 @@ true-colour layer. Version 12.0 adds `RMR-A-FIRE` and `RMR-A-ACOUSTIC` to the
 annotation group, and version 13.0 adds the whole **Facility** group —
 `RMR-FM-ASSET`, `RMR-FM-MAINT`, `RMR-FM-ROOM` and `RMR-FM-ROUTE`, and
 version 14.0 adds the **Sustainability** group — `RMR-ES-FABRIC`,
-`RMR-ES-ENERGY`, `RMR-ES-CARBON`, `RMR-ES-WATER` and `RMR-ES-DAYLIGHT`. Add a
+`RMR-ES-ENERGY`, `RMR-ES-CARBON`, `RMR-ES-WATER` and `RMR-ES-DAYLIGHT` — and
+version 15.0 adds the **Site** group — `RMR-C-ROAD`, `RMR-C-KERB`,
+`RMR-C-MARK`, `RMR-C-PROFILE`, `RMR-C-CONTOUR`, `RMR-C-DRAIN`,
+`RMR-C-MANHOLE`, `RMR-C-PAVING`, `RMR-C-EARTH` and `RMR-C-SITE`, so the
+civil work has its own true-colour layers as well. Add a
 row (or a whole new group) and every generator,
 legend, layer-group command and the preview tool pick it up automatically. For
 non-LISP workflows use `RMR-EXPORT-PALETTE` / `RMR-IMPORT-PALETTE` (CSV round-trip).
@@ -550,6 +591,12 @@ RMR-CARBON  RMR-EMBODIED             ; running carbon, then built-in carbon
 RMR-PV  RMR-LZC                      ; what a renewable would give back
 RMR-WATER  RMR-DAYLIGHT              ; litres and daylight
 RMR-OVERHEAT  RMR-ESREPORT           ; comfort check, then the report
+RMR-ROAD  RMR-KERB                    ; carriageway, then the kerbs
+RMR-ROADMARK  RMR-ROADPROFILE         ; markings and the long section
+RMR-CONTOUR  RMR-CUTFILL              ; levels, then the earthworks
+RMR-DRAINAGE  RMR-MANHOLE  RMR-GULLY  ; the run, the chambers, the gullies
+RMR-PAVING  RMR-EXTWORKS              ; bonds off the kerb, then the rates
+RMR-CIVILREPORT                       ; the civil record for the session
 RMR-TRANSMITTAL      ; issue record for the set
 RMR-BACKUP           ; timestamped safety copy
 RMR-SAVE-TEMPLATE    ; freeze as .DWT
@@ -558,7 +605,7 @@ RMR-SAVE-TEMPLATE    ; freeze as .DWT
 ## Preview sheet and QA tooling
 
 `tools/make_preview_dxf.py` parses the LISP data tables (it never hard-codes palette
-values) and rebuilds twelve A1 sheets: the standard sheet (below) and
+values) and rebuilds thirteen A1 sheets: the standard sheet (below) and
 `RooMNRooF_PRO_Studio_Suite.dxf`, which previews the 4.0 studio suite — layout and
 viewport setup, the branded `RMR-TITLEBLOCK`, section / elevation / match / break /
 cloud markers, the `RMR-SYM-*` symbol gallery, a door schedule and the project-data
@@ -613,7 +660,14 @@ energy suite: an external wall section with its U value and verdict, the U
 value schedule, a thermal bridge table with a junction diagram, energy demand
 and the rating ladder, a photovoltaic array with payback, water use against
 the benchmarks, daylight and overheating panels, operational and embodied
-carbon, the sustainability report cover and a low carbon payback comparison.
+carbon, the sustainability report cover and a low carbon payback comparison,
+and `RooMNRooF_PRO_Site_Civil_Infrastructure_Suite.dxf`, which previews the
+15.0 site and civil suite: the road corridor with its offset kerb lines and
+kerb section beside the road type table, the longitudinal profile with its
+chainage axis and levels, the contour plan and the cut and fill section, the
+drainage run with its invert schedule, the gully run and a manhole callout,
+the running bond and herringbone paving panels, the external works schedule
+with its total, the marking standards panel and the civil report cover.
 The standard sheet contains: sample 1:50 apartment plan with walls,
 doors, glass, columns, furniture, plumbing, grid bubbles, room tags, dimensions,
 keynotes, level datum, section marker, north arrow, scale bar, area schedule,
@@ -628,14 +682,14 @@ python -m venv .venv-rmr && .venv-rmr/bin/pip install ezdxf matplotlib
 
 `tools/check_preview_sheets.py` reads the generated DXFs back and reports copy that
 runs outside the sheet frame and text boxes that would print on top of each other.
-Current state across the twelve sheets: **0 problems** (3,085 text entities and
-2,670 geometry entities checked).
+Current state across the thirteen sheets: **0 problems** (3,400 text entities and
+6,451 geometry entities checked).
 
 `tools/rmr_lint.py` statically checks the LISP before every delivery (string
 termination, parenthesis balance, defun argument/local hygiene, duplicate defuns,
 undeclared `setq`, unknown function calls, quoted-symbol references and unset global
-variables). Current state: **PASS**, 0 findings (562,807 bytes / 13,404 lines, 373 defuns,
-165 commands).
+variables). Current state: **PASS**, 0 findings (604,771 bytes / 14,378 lines, 400 defuns,
+177 commands).
 
 ```bash
 python3 autocad/tools/rmr_lint.py autocad/RooMNRooF_Master.lsp
@@ -724,7 +778,30 @@ python3 autocad/tools/rmr_lint.py autocad/RooMNRooF_Master.lsp
   because build-up layer names are drawing descriptions rather than material
   names. If you add a new layer name to `*RMR-BUILDUP-SPECS*`, add it to the
   map as well or it will fall back to a lambda of 0.500.
-- The facility registers (`*RMR-ASSET-LOG*`, `*RMR-WO-LOG*`,
+- `RMR-ROAD` offsets the centreline with the shared mitred offsetter, so a
+  centreline that turns back inside half the carriageway will still fold the
+  kerb line through itself. Keep the radius wider than the road.
+- `RMR-ROADPROFILE` draws a straight grade between the two entered levels: it
+  is a two-point long section, not a fitted vertical curve, so a crest or a sag
+  still needs the K value checked in a road design package.
+- `RMR-CONTOUR` fits a plane through three corner levels, which is exact for a
+  constant fall and only an indication for a real survey. Contours are clamped
+  to the site rectangle, and a level outside the three corner levels is not
+  drawn.
+- `RMR-CUTFILL` multiplies one entered area by one entered depth, so it is a
+  platform calculation, not a volume from two surfaces. Split a site into
+  platforms and add the results for a closer figure, and check the bulking
+  factor against the actual material.
+- `RMR-DRAINAGE` reports each leg's gradient from the cover levels and depths
+  you enter. It flags a leg below the minimum in `*RMR-DRAIN-SPECS*` but it
+  does not design the run; the pipe sizes come from the table, not from a
+  hydraulic calculation.
+- `RMR-PAVING` steps the bond across the picked rectangle and counts the units
+  it draws. It does not cut edge courses or deal with a curved boundary.
+- The civil log (`*RMR-CIVIL-LOG*`) lives in memory for the session, so
+  `RMR-CIVILREPORT` reports what this session drew — the tables it prints
+  come from the palette and are always complete.
+- The facility registers (`*RMR-ASSET-LOG*, `*RMR-WO-LOG*`,
   `*RMR-CONDITION-LOG*`, `*RMR-COMPLIANCE-LOG*`) live in memory for the
   session. They are not saved to the drawing, so `RMR-FMREPORT` only reports
   what this session recorded; `RMR-ASSETREG` can rebuild the asset list from

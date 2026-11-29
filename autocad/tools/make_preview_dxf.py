@@ -198,6 +198,14 @@ def load_lisp_data():
         "es_water": _extract_form(src, "*RMR-WATER-FIXTURES*"),
         "es_bench": _extract_form(src, "*RMR-WATER-BENCHMARKS*"),
         "es_daylight": _extract_form(src, "*RMR-DAYLIGHT-TARGETS*"),
+        "civ_roads": _extract_form(src, "*RMR-ROAD-SPECS*"),
+        "civ_drains": _extract_form(src, "*RMR-DRAIN-SPECS*"),
+        "civ_manholes": _extract_form(src, "*RMR-MANHOLE-SPECS*"),
+        "civ_surfaces": _extract_form(src, "*RMR-SURFACE-SPECS*"),
+        "civ_ext": _extract_form(src, "*RMR-EXTWORKS-SPECS*"),
+        "civ_marks": _extract_form(src, "*RMR-ROADMARK-SPECS*"),
+        "civ_bonds": _extract_form(src, "*RMR-BOND-SPECS*"),
+        "civ_contours": _extract_form(src, "*RMR-CONTOUR-SPECS*"),
         "es_overheat": _extract_form(src, "*RMR-OVERHEAT-LIMITS*"),
         "es_carbon": _extract_form(src, "*RMR-CARBON-SPECS*"),
     }
@@ -311,6 +319,14 @@ class Sheet(object):
         self.doc = doc
         self.msp = doc.modelspace()
         self.patterns = ez_pattern.load(1)
+        self.fills = []
+
+    def _on_light_fill(self, p):
+        """True when the point sits on a light fill, where ink text reads."""
+        for fx, fy, fw, fh in self.fills:
+            if fx <= p[0] <= fx + fw and fy <= p[1] <= fy + fh:
+                return True
+        return False
 
     def _color(self, entity, layer, rgb):
         entity.dxf.true_color = rgb2int(tuple(int(v) for v in (rgb if rgb else layer_rgb(layer))))
@@ -333,6 +349,8 @@ class Sheet(object):
 
     def solid(self, p, w, h, layer, rgb):
         x, y = p
+        if rgb is not None and sum(int(v) for v in rgb) > 450:
+            self.fills.append((x, y, w, h))
         pts = [(x, y), (x + w, y), (x, y + h), (x + w, y + h)]
         return self._color(self.msp.add_solid(pts, dxfattribs={"layer": layer}), layer, rgb)
 
@@ -350,6 +368,10 @@ class Sheet(object):
             "top_left": TextEntityAlignment.TOP_LEFT,
             "bottom_left": TextEntityAlignment.BOTTOM_LEFT,
         }
+        # the sheet ground is dark, so ink only reads where a light fill sits
+        if rgb is not None and tuple(int(v) for v in rgb) == INK:
+            if not self._on_light_fill(p):
+                rgb = PAPER
         e = self.msp.add_text(value, dxfattribs={
             "layer": layer, "style": style, "height": height, "rotation": rotation})
         e.set_placement(p, align=align_map[align])
@@ -4660,7 +4682,7 @@ def build_facility():
     SHEET_TITLE = "FACILITY MANAGEMENT SHEET"
     SHEET_SUBTITLE = ("ASSET TAGS, REGISTER, PPM PLANNER, COMPLIANCE, MAINTENANCE, "
                       "WORK ORDERS, CONDITION, LIFECYCLE")
-    SHEET_NOTE = ("The 13.0 suite: the operational half of the standard, driven by editable "
+    SHEET_NOTE = ("The 13.0 suite: the operational half of the standard, driven by editable\n"
                   "asset, maintenance, condition, compliance and space tables.")
     doc = build_document()
     sh = Sheet(doc)
@@ -5128,8 +5150,8 @@ def build_energy():
     SHEET_SUBTITLE = ("PART L FABRIC TARGETS, U VALUES, THERMAL BRIDGES, ENERGY AND "
                       "CARBON, RENEWABLES,\nWATER, DAYLIGHT, OVERHEATING, EMBODIED CARBON "
                       "AND THE SUSTAINABILITY REPORT")
-    SHEET_NOTE = ("The 14.0 suite: the performance case for the design, measured against "
-                  "targets and\nbenchmarks that stay editable in the LISP.")
+    SHEET_NOTE = ("The 14.0 suite: the performance case for the design, measured against\n"
+                  "targets and benchmarks that stay editable in the LISP.")
     doc = build_document()
     sh = Sheet(doc)
     draw_frame(sh)
@@ -5150,6 +5172,389 @@ def build_energy():
 # --------------------------------------------------------------------------- #
 # 7. assemble, save, render
 # --------------------------------------------------------------------------- #
+# --------------------------------------------------------------------------- #
+# 15.0 SITE, CIVIL AND INFRASTRUCTURE SHEET PANELS
+# --------------------------------------------------------------------------- #
+CIV_ROADS = DATA["civ_roads"]
+CIV_DRAINS = DATA["civ_drains"]
+CIV_MANHOLES = DATA["civ_manholes"]
+CIV_SURFACES = DATA["civ_surfaces"]
+CIV_EXT = DATA["civ_ext"]
+CIV_MARKS = DATA["civ_marks"]
+CIV_BONDS = DATA["civ_bonds"]
+CIV_CONTOURS = DATA["civ_contours"]
+
+
+def draw_civ_road(sh):
+    x, y, w, h = 20.0, 396.0, 286.0, 140.0
+    ty = _panel(sh, x, y, w, h,
+                "ROAD CORRIDOR AND KERBS  |  RMR-ROAD / RMR-KERB")
+
+    sh.text((x + 14.0, ty - 7.0), "ESTATE ROAD  6.00 m", 2.4, "RMR-HEAD",
+            "RMR-C-ROAD", TERRA)
+    sh.text((x + 14.0, ty - 13.0), "kerb lines offset from the centreline,", 1.7,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 14.0, ty - 17.5), "mitred at every vertex", 1.7, "RMR-NOTE",
+            "RMR-A-TEXT", SLATE)
+
+    rows = [[r[0], "%.2f" % float(r[1]), "%.3f" % float(r[2])]
+            for r in CIV_ROADS]
+    _table(sh, x + 14.0, ty - 22.0, ("TYPE", "WIDTH", "KERB"),
+           (46.0, 26.0, 24.0), rows, text=1.7)
+
+    # a three leg centreline with offset kerb lines either side
+    pts = [(x + 18.0, y + 12.0), (x + 74.0, y + 30.0),
+           (x + 124.0, y + 30.0), (x + 160.0, y + 46.0)]
+    width = 6.0
+    for off in (width / 2.0, -width / 2.0):
+        line = []
+        for i, p in enumerate(pts):
+            q = pts[min(i + 1, len(pts) - 1)]
+            r = pts[max(i - 1, 0)]
+            dx, dy = q[0] - r[0], q[1] - r[1]
+            ln = (dx * dx + dy * dy) ** 0.5 or 1.0
+            line.append((p[0] - dy / ln * off, p[1] + dx / ln * off))
+        sh.poly(line, [0.0] * len(line), False, "RMR-C-KERB", TERRA)
+    sh.poly(pts, [0.0] * len(pts), False, "RMR-C-MARK", SAND)
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        ln = (dx * dx + dy * dy) ** 0.5
+        steps = max(1, int(ln / 9.0))
+        for s in range(steps):
+            t0, t1 = s / steps, (s + 0.55) / steps
+            sh.line((a[0] + dx * t0, a[1] + dy * t0),
+                    (a[0] + dx * t1, a[1] + dy * t1), "RMR-C-MARK", SAND)
+
+    # kerb section detail in the corner
+    kx, ky = x + 186.0, y + 14.0
+    sh.solid((kx, ky), 62.0, 9.0, "RMR-C-ROAD", SLATE)
+    sh.rect((kx, ky), 62.0, 9.0, "RMR-C-ROAD", SAND)
+    sh.solid((kx, ky + 9.0), 9.0, 3.6, "RMR-C-KERB", TERRA)
+    sh.rect((kx, ky + 9.0), 9.0, 3.6, "RMR-C-KERB", SAND)
+    sh.text((kx, ky + 15.0), "150 x 300 KERB", 1.9, "RMR-HEAD", "RMR-C-KERB",
+            SAND)
+    sh.text((kx, ky + 20.0), "125 mm upstand", 1.8, "RMR-NOTE", "RMR-A-TEXT",
+            SLATE)
+    return ty
+
+
+def draw_civ_profile(sh):
+    x, y, w, h = 316.0, 396.0, 250.0, 140.0
+    ty = _panel(sh, x, y, w, h,
+                "LONGITUDINAL PROFILE  |  RMR-ROADPROFILE")
+
+    length = 120.0
+    cl1, cl2 = 24.50, 25.90
+    exagg = 4.0
+    x0, y0 = x + 16.0, y + 46.0
+    span = 208.0
+    datum = min(cl1, cl2)
+
+    # chainage axis
+    sh.line((x0, y0), (x0 + span, y0), "RMR-C-PROFILE", SAND)
+    prev = None
+    for i in range(9):
+        chain = length * i / 8.0
+        level = cl1 + (cl2 - cl1) * (chain / length)
+        px = x0 + span * (chain / length)
+        py = y0 + 12.0 + exagg * 9.0 * (level - datum)
+        if prev:
+            sh.line(prev, (px, py), "RMR-C-ROAD", TERRA)
+        sh.line((px, y0), (px, y0 - 2.4), "RMR-C-PROFILE", SLATE)
+        sh.text((px - 2.2, y0 - 6.0), "%d" % chain, 1.7, "RMR-NUMBER",
+                "RMR-C-PROFILE", SLATE)
+        sh.text((px - 2.6, py + 1.6), "%.2f" % level, 1.7, "RMR-NUMBER",
+                "RMR-C-PROFILE", TEAL)
+        prev = (px, py)
+
+    sh.line((x0, y0 - 8.0), (x0 + span, y0 - 8.0), "RMR-C-PROFILE", SLATE)
+    sh.text((x0, ty - 6.0), "L 120 m  |  1:83  |  1.17 per cent  |  datum 24.50",
+            1.9, "RMR-HEAD", "RMR-C-PROFILE", TERRA)
+    sh.text((x0, y + 14.0), "chainages at 15 m  |  levels in metres AOD", 1.8,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x0, y + 9.0), "vertical exaggeration 1:4.0, stated under the title",
+            1.8, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_civ_contours(sh):
+    x, y, w, h = 576.0, 396.0, 240.0, 140.0
+    ty = _panel(sh, x, y, w, h, "CONTOURS AND CUT AND FILL  |  RMR-CONTOUR / RMR-CUTFILL")
+
+    # site rectangle with three corner levels and the plane contours
+    px, py, pw, ph = x + 14.0, y + 62.0, 120.0, 56.0
+    la, lb, lc = 24.00, 25.50, 24.80
+    gx = (lb - la) / 60.0
+    gy = (lc - la) / 40.0
+    sh.rect((px, py), pw, ph, "RMR-C-SITE", SLATE)
+    for i in range(7):
+        lvl = 24.0 + i * 0.25
+        pts = []
+        t = (lvl - la) / gx / 60.0
+        if 0.0 <= t <= 1.0:
+            pts.append((px + pw * t, py))
+        t = (lvl - lc) / gx / 60.0
+        if 0.0 <= t <= 1.0:
+            pts.append((px + pw * t, py + ph))
+        t = (lvl - la) / gy / 40.0
+        if 0.0 <= t <= 1.0:
+            pts.append((px, py + ph * t))
+        t = (lvl - lb) / gy / 40.0
+        if 0.0 <= t <= 1.0:
+            pts.append((px + pw, py + ph * t))
+        if len(pts) >= 2:
+            sh.line(pts[0], pts[1], "RMR-C-CONTOUR",
+                    TERRA if i % 4 == 0 else SAND)
+            sh.text((pts[0][0] + 1.0, pts[0][1] + 0.8), "%.2f" % lvl, 1.6,
+                    "RMR-NUMBER", "RMR-C-CONTOUR", TERRA)
+    sh.text((px, py + ph + 3.0), "60 x 40 m  |  0.25 m interval", 1.7,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((px - 8.0, py - 5.0), "24.00", 1.7, "RMR-NUMBER", "RMR-C-CONTOUR",
+            TEAL)
+    sh.text((px + pw - 14.0, py - 5.0), "25.50", 1.7, "RMR-NUMBER",
+            "RMR-C-CONTOUR", TEAL)
+    sh.text((px - 6.0, py + ph + 8.0), "24.80", 1.7, "RMR-NUMBER",
+            "RMR-C-CONTOUR", TEAL)
+
+    # cut and fill section
+    sx, sy = x + 14.0, y + 30.0
+    sh.line((sx, sy), (sx + 150.0, sy), "RMR-C-EARTH", SLATE)
+    sh.line((sx, sy + 9.0), (sx + 150.0, sy + 9.0), "RMR-C-EARTH", TEAL)
+    sh.solid((sx + 6.0, sy), 138.0, 9.0, "RMR-C-EARTH", SAND)
+    sh.text((sx + 8.0, sy + 3.0), "FILL", 2.0, "RMR-HEAD", "RMR-C-EARTH", INK)
+    sh.text((sx + 24.0, sy + 11.0), "2,500 sq m  |  depth 0.50 m  |  FILL 1,250"
+            " cu m  |  bulked 1,562", 1.7, "RMR-NUMBER", "RMR-C-EARTH", TERRA)
+    sh.text((sx + 24.0, y + 8.0), "cut 0  |  fill 1,250  |  bulking 1.25", 1.7,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_civ_drainage(sh):
+    x, y, w, h = 20.0, 242.0, 250.0, 144.0
+    ty = _panel(sh, x, y, w, h, "DRAINAGE RUN AND SCHEDULE  |  RMR-DRAINAGE")
+
+    pts = [(x + 26.0, y + 96.0), (x + 74.0, y + 108.0), (x + 74.0, y + 64.0),
+           (x + 130.0, y + 64.0), (x + 130.0, y + 30.0)]
+    covers = [25.10, 25.02, 24.94, 24.86, 24.78]
+    depths = [1.35, 1.45, 1.55, 1.65, 1.75]
+    rows = []
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        sh.line(a, b, "RMR-C-DRAIN", BLUE)
+        run = ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5
+        sh.text(((a[0] + b[0]) / 2.0 - 10.0, (a[1] + b[1]) / 2.0 + 2.0),
+                "150 1:%d" % round(run / 0.08), 1.6, "RMR-NOTE", "RMR-C-DRAIN",
+                BLUE)
+    for i, p in enumerate(pts):
+        sh.circle(p, 2.6, "RMR-C-MANHOLE", SLATE)
+        sh.text((p[0] - 4.0, p[1] + 3.6), "MH%d" % (i + 1), 1.8, "RMR-LABEL",
+                "RMR-C-MANHOLE", SAND)
+        sh.text((p[0] - 5.0, p[1] - 6.0), "%.2f" % (covers[i] - depths[i]), 1.6,
+                "RMR-NUMBER", "RMR-C-MANHOLE", TEAL)
+        if i > 0:
+            run = ((pts[i][0] - pts[i - 1][0]) ** 2 + (pts[i][1] - pts[i - 1][1]) ** 2) ** 0.5
+            rows.append(["P%d" % i, "%.1f" % run,
+                         "%.2f" % (covers[i - 1] - depths[i - 1]),
+                         "%.2f" % (covers[i] - depths[i]), "150"])
+
+    _table(sh, x + 140.0, ty - 4.0, ("PIPE", "LEN", "UP", "DN", "DIA"),
+           (20.0, 18.0, 20.0, 20.0, 16.0), rows, text=1.7)
+    sh.text((x + 14.0, y + 14.0), "SURFACE WATER  |  1:80 MINIMUM", 1.9,
+            "RMR-HEAD", "RMR-C-DRAIN", BLUE)
+    sh.text((x + 14.0, y + 8.0), "last pipe 1:104 falls below the minimum and is"
+            " flagged", 1.6, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_civ_manholes(sh):
+    x, y, w, h = 280.0, 242.0, 250.0, 144.0
+    ty = _panel(sh, x, y, w, h, "MANHOLES AND GULLIES  |  RMR-MANHOLE / RMR-GULLY")
+
+    # a gully run beside a kerb line
+    gx, gy = x + 20.0, y + 118.0
+    sh.line((gx, gy - 6.0), (gx + 200.0, gy - 6.0), "RMR-C-KERB", TERRA)
+    for i in range(5):
+        px = gx + i * 36.0
+        sh.solid((px, gy), 9.0, 5.0, "RMR-C-MANHOLE", SLATE)
+        sh.rect((px, gy), 9.0, 5.0, "RMR-C-MANHOLE", SAND)
+        sh.line((px + 4.5, gy), (px + 9.0, gy - 6.0), "RMR-C-DRAIN", BLUE)
+        sh.text((px - 0.6, gy + 6.4), "G%d" % (i + 1), 1.7, "RMR-LABEL",
+                "RMR-C-MANHOLE", SAND)
+    sh.text((gx, gy + 12.0), "GULLIES AT 25 m CENTRES", 1.9, "RMR-HEAD",
+            "RMR-C-MANHOLE", TERRA)
+
+    # a manhole in plan with its callout
+    mx, my = x + 40.0, y + 66.0
+    sh.circle((mx, my), 14.0, "RMR-C-MANHOLE", SLATE)
+    sh.circle((mx, my), 4.0, "RMR-C-MANHOLE", SAND)
+    sh.line((mx + 14.0, my + 10.0), (mx + 44.0, my + 22.0), "RMR-C-MANHOLE",
+            SAND)
+    sh.text((mx + 45.0, my + 21.0), "MH-SW  1050 dia", 1.8, "RMR-HEAD",
+            "RMR-C-MANHOLE", TERRA)
+    sh.text((mx + 45.0, my + 15.0), "CL 25.10  IL 23.60", 1.7, "RMR-NUMBER",
+            "RMR-C-MANHOLE", TEAL)
+    sh.text((mx + 45.0, my + 9.0), "B125  depth 1.50", 1.7, "RMR-NOTE",
+            "RMR-A-TEXT", SLATE)
+
+    rows = [[r[0], str(int(r[1])), r[2]] for r in CIV_MANHOLES[:4]]
+    _table(sh, x + 14.0, y + 58.0, ("TYPE", "DIA", "CLASS"),
+           (40.0, 24.0, 26.0), rows, text=1.7)
+    return ty
+
+
+def draw_civ_paving(sh):
+    x, y, w, h = 540.0, 242.0, 276.0, 144.0
+    ty = _panel(sh, x, y, w, h, "PAVING AND BONDS  |  RMR-PAVING")
+
+    rows = [[r[0], r[1]] for r in CIV_BONDS]
+    _table(sh, x + 14.0, ty - 4.0, ("BOND", "OFFSET"), (56.0, 26.0), rows,
+           text=1.6)
+
+    bx, by, bw, bh, unit = x + 14.0, y + 28.0, 112.0, 46.0, 8.0
+    sh.rect((bx, by), bw, bh, "RMR-C-PAVING", SAND)
+    j = 0
+    while j * unit < bh:
+        yy = by + j * unit
+        sh.line((bx, yy), (bx + bw, yy), "RMR-C-PAVING", SLATE)
+        off = 0.0 if j % 2 == 0 else unit * 1.5
+        i = 0
+        while off + i * unit * 3 < bw:
+            px = bx + off + i * unit * 3
+            sh.line((px, yy), (px, yy + unit), "RMR-C-PAVING", SLATE)
+            i += 1
+        j += 1
+    sh.text((bx, by + bh + 3.0), "RUNNING BOND", 1.9, "RMR-HEAD",
+            "RMR-C-PAVING", SAND)
+    sh.text((bx, by - 5.0), "offset 0.5  |  200 mm units", 1.6, "RMR-NOTE",
+            "RMR-A-TEXT", SLATE)
+
+    hx = x + 140.0
+    sh.rect((hx, by), bw, bh, "RMR-C-PAVING", SAND)
+    k = 0
+    while k < 10:
+        px = hx + k * 11.0
+        sh.line((px, by), (px + 22.0, by + bh), "RMR-C-PAVING", SLATE)
+        sh.line((px, by + bh), (px + 22.0, by), "RMR-C-PAVING", SLATE)
+        k += 1
+    sh.text((hx, by + bh + 3.0), "HERRINGBONE", 1.9, "RMR-HEAD",
+            "RMR-C-PAVING", SAND)
+    sh.text((hx, by - 5.0), "offset 0.25  |  45 degrees", 1.6, "RMR-NOTE",
+            "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_civ_ext(sh):
+    x, y, w, h = 20.0, 74.0, 286.0, 158.0
+    ty = _panel(sh, x, y, w, h, "EXTERNAL WORKS SCHEDULE  |  RMR-EXTWORKS")
+
+    qty = {"KERB": 240.0, "PAVING": 380.0, "MANHOLE": 6.0, "GULLY": 12.0,
+           "TREE": 18.0, "BOLLARD": 24.0, "LAMP": 5.0, "DROPPED": 4.0,
+           "LINE": 320.0, "DRAIN": 180.0}
+    rows, total = [], 0.0
+    for r in CIV_EXT:
+        q = qty[r[0]]
+        amount = q * float(r[2])
+        total += amount
+        rows.append([r[0][:10], r[1], "%.0f" % q, "%.2f" % float(r[2]),
+                     "{:,.0f}".format(amount)])
+    _table(sh, x + 12.0, ty - 4.0, ("ITEM", "UNIT", "QTY", "RATE", "AMOUNT"),
+           (34.0, 18.0, 22.0, 20.0, 30.0), rows, text=1.65)
+    sh.text((x + 12.0, y + 18.0), "TOTAL  {:,.0f}".format(total), 3.2,
+            "RMR-NUMBER", "RMR-C-EARTH", TERRA)
+    sh.text((x + 12.0, y + 10.0), "rates from *RMR-EXTWORKS-SPECS*, quantities"
+            " entered at the prompt", 1.6, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_civ_marks(sh):
+    x, y, w, h = 316.0, 74.0, 240.0, 158.0
+    ty = _panel(sh, x, y, w, h, "ROAD MARKINGS  |  RMR-ROADMARK")
+
+    # broken centre line
+    my = ty - 14.0
+    sh.line((x + 14.0, my), (x + 214.0, my), "RMR-C-KERB", SLATE)
+    for i in range(7):
+        px = x + 16.0 + i * 28.0
+        sh.solid((px, my - 1.6), 14.0, 3.2, "RMR-C-MARK", SAND)
+    sh.text((x + 14.0, my + 4.0), "CENTRE  100 mm  |  4 m mark  4 m gap", 1.7,
+            "RMR-NOTE", "RMR-C-MARK", SAND)
+
+    # edge line
+    my -= 16.0
+    sh.line((x + 14.0, my), (x + 214.0, my), "RMR-C-KERB", SLATE)
+    sh.solid((x + 16.0, my - 1.8), 196.0, 3.6, "RMR-C-MARK", SAND)
+    sh.text((x + 14.0, my + 4.0), "EDGE  150 mm continuous", 1.7, "RMR-NOTE",
+            "RMR-C-MARK", SAND)
+
+    # hatching
+    my -= 22.0
+    sh.line((x + 14.0, my), (x + 214.0, my), "RMR-C-KERB", SLATE)
+    sh.line((x + 14.0, my + 14.0), (x + 214.0, my + 14.0), "RMR-C-KERB", SLATE)
+    for i in range(8):
+        px = x + 20.0 + i * 24.0
+        sh.line((px, my), (px + 12.0, my + 14.0), "RMR-C-MARK", SAND)
+    sh.text((x + 14.0, my + 18.0), "HATCH  100 mm at 600 mm centres", 1.7,
+            "RMR-NOTE", "RMR-C-MARK", SAND)
+
+    rows = [[r[0][:9], "%.0f" % float(r[1]), "%.0f" % float(r[2])]
+            for r in CIV_MARKS]
+    _table(sh, x + 12.0, my - 6.0, ("MARK", "WIDTH", "GAP"), (50.0, 26.0, 22.0),
+           rows, text=1.6)
+    return ty
+
+
+def draw_civ_report(sh):
+    x, y, w, h = 576.0, 74.0, 240.0, 158.0
+    ty = _panel(sh, x, y, w, h, "CIVIL REPORT  |  RMR-CIVILREPORT")
+
+    sh.rect((x + 12.0, y + 84.0), 216.0, 62.0, "RMR-A-FRAME", SAND)
+    sh.solid((x + 12.0, y + 140.0), 216.0, 6.0, "RMR-C-EARTH", TERRA)
+    sh.text((x + 16.0, y + 128.0), "RooMNRooF", 7.0, "RMR-TITLE", "RMR-C-EARTH",
+            TERRA)
+    sh.text((x + 16.0, y + 120.0), "SITE, CIVIL AND", 3.0, "RMR-HEAD",
+            "RMR-C-EARTH", INK)
+    sh.text((x + 16.0, y + 114.0), "INFRASTRUCTURE REPORT", 3.0, "RMR-HEAD",
+            "RMR-C-EARTH", INK)
+    sh.text((x + 16.0, y + 106.0), "roads, drainage, earthworks", 1.7,
+            "RMR-NOTE", "RMR-C-EARTH", SLATE)
+    sh.text((x + 16.0, y + 100.0), "and external works for this session", 1.7,
+            "RMR-NOTE", "RMR-C-EARTH", SLATE)
+
+    rows = [["ROAD", "ESTATE 120 m", "270 sq m"],
+            ["KERB", "240 m", ""],
+            ["PROFILE", "120 m", "1.17 pc"],
+            ["DRAIN", "SURFACE", "104 m"],
+            ["MANHOLE", "MH-SW", "6"],
+            ["EARTH", "fill 1,250", "bulked 1,562"]]
+    _table(sh, x + 12.0, y + 78.0, ("WORK", "TYPE", "VALUE"), (30.0, 62.0, 46.0),
+           rows, text=1.5)
+    return ty
+
+
+def build_civil():
+    global SHEET_TITLE, SHEET_SUBTITLE, SHEET_NOTE
+    SHEET_TITLE = "SITE, CIVIL AND INFRASTRUCTURE SHEET"
+    SHEET_SUBTITLE = ("ROADS, KERBS, MARKINGS, LONGITUDINAL PROFILES, CONTOURS, CUT AND FILL, "
+                      "DRAINAGE,\nMANHOLES, GULLIES, PAVING, EXTERNAL WORKS AND THE CIVIL REPORT")
+    SHEET_NOTE = ("The 15.0 suite: the ground the building stands on, set out and\n"
+                  "quantified from editable civil tables.")
+    doc = build_document()
+    sh = Sheet(doc)
+    draw_frame(sh)
+    draw_header(sh)
+    draw_civ_road(sh)
+    draw_civ_profile(sh)
+    draw_civ_contours(sh)
+    draw_civ_drainage(sh)
+    draw_civ_manholes(sh)
+    draw_civ_paving(sh)
+    draw_civ_ext(sh)
+    draw_civ_marks(sh)
+    draw_civ_report(sh)
+    draw_title_block(sh)
+    return doc
+
 def build():
     doc = build_document()
     sh = Sheet(doc)
@@ -5362,6 +5767,22 @@ def main():
           % (len(DATA["es_fabric"]), len(DATA["es_bridges"]),
              len(DATA["es_carriers"]), len(DATA["es_lzc"]), len(DATA["es_water"]),
              len(DATA["es_daylight"]), len(DATA["es_carbon"])))
+
+    civil = build_civil()
+    civ_path = os.path.join(OUT_DIR, "RooMNRooF_PRO_Site_Civil_Infrastructure_Suite.dxf")
+    civil.saveas(civ_path)
+    print("DXF  :", civ_path, os.path.getsize(civ_path), "bytes")
+    try:
+        print("PNG  :", render_png(civil, os.path.join(
+            OUT_DIR, "RooMNRooF_PRO_Site_Civil_Infrastructure_Suite.png"), dpi=150))
+    except Exception as exc:
+        print("Civil PNG render skipped:", exc)
+    print("roads: %d | drains: %d | manholes: %d | surfaces: %d | ext works: %d | "
+          "marks: %d | bonds: %d | intervals: %d"
+          % (len(DATA["civ_roads"]), len(DATA["civ_drains"]),
+             len(DATA["civ_manholes"]), len(DATA["civ_surfaces"]),
+             len(DATA["civ_ext"]), len(DATA["civ_marks"]),
+             len(DATA["civ_bonds"]), len(DATA["civ_contours"])))
     return 0
 
 

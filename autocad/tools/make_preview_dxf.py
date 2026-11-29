@@ -206,6 +206,14 @@ def load_lisp_data():
         "civ_marks": _extract_form(src, "*RMR-ROADMARK-SPECS*"),
         "civ_bonds": _extract_form(src, "*RMR-BOND-SPECS*"),
         "civ_contours": _extract_form(src, "*RMR-CONTOUR-SPECS*"),
+        "proc_packages": _extract_form(src, "*RMR-PACKAGE-SPECS*"),
+        "proc_activities": _extract_form(src, "*RMR-PROCURE-SPECS*"),
+        "proc_boq": _extract_form(src, "*RMR-BOQ-SPECS*"),
+        "proc_grades": _extract_form(src, "*RMR-TENDER-SPECS*"),
+        "proc_rfis": _extract_form(src, "*RMR-RFI-SPECS*"),
+        "proc_contracts": _extract_form(src, "*RMR-CONTRACT-SPECS*"),
+        "proc_changes": _extract_form(src, "*RMR-CHANGE-SPECS*"),
+        "proc_issues": _extract_form(src, "*RMR-ISSUE-SPECS*"),
         "es_overheat": _extract_form(src, "*RMR-OVERHEAT-LIMITS*"),
         "es_carbon": _extract_form(src, "*RMR-CARBON-SPECS*"),
     }
@@ -5555,6 +5563,326 @@ def build_civil():
     draw_title_block(sh)
     return doc
 
+# --------------------------------------------------------------------------- #
+# 16.0 PROCUREMENT AND CONTRACT SHEET PANELS
+# --------------------------------------------------------------------------- #
+PR_PACKAGES = DATA["proc_packages"]
+PR_ACTIVITIES = DATA["proc_activities"]
+PR_BOQ = DATA["proc_boq"]
+PR_GRADES = DATA["proc_grades"]
+PR_RFIS = DATA["proc_rfis"]
+PR_CONTRACTS = DATA["proc_contracts"]
+PR_CHANGES = DATA["proc_changes"]
+PR_ISSUES = DATA["proc_issues"]
+
+PR_QTY = {"EXCAV": 120.0, "CONC": 84.0, "REBAR": 9500.0, "MASON": 620.0,
+          "ROOF": 410.0, "GLAZE": 180.0, "PLAST": 1240.0, "FLOOR": 960.0}
+PR_BIDS = [("HARLAND CONSTRUCTION", 1180000.0),
+           ("ORTON BUILDING CO", 1245000.0),
+           ("WESTGATE CONTRACTS", 1092000.0),
+           ("BRAMBLE AND SONS", 1325000.0)]
+
+
+def pr_money(value):
+    return "{:,.0f}".format(value)
+
+
+def draw_pr_cover(sh):
+    x, y, w, h = 20.0, 396.0, 286.0, 140.0
+    ty = _panel(sh, x, y, w, h, "TENDER PACKAGE  |  RMR-TENDER")
+
+    cx, cy, cw, ch = x + 14.0, y + 40.0, 150.0, 74.0
+    sh.rect((cx, cy), cw, ch, "RMR-PR-DOC", SAND)
+    sh.solid((cx, cy + ch - 11.0), cw, 11.0, "RMR-PR-PACK", TERRA)
+    sh.text((cx + 3.0, cy + ch - 8.5), "TENDER PACKAGE  |  MAIN", 2.4,
+            "RMR-HEAD", "RMR-PR-PACK", SAND)
+    sh.text((cx + 3.0, cy + ch - 24.0), "MAIN BUILDING WORKS", 4.2, "RMR-TITLE",
+            "RMR-PR-DOC", TERRA)
+    sh.text((cx + 3.0, cy + ch - 31.0), "JCT D&B 2016  |  12 week tender",
+            1.8, "RMR-NOTE", "RMR-PR-DOC", SLATE)
+    sh.text((cx + 3.0, cy + ch - 36.0), "lump sum, 10 per cent retention", 1.8,
+            "RMR-NOTE", "RMR-PR-DOC", SLATE)
+    sh.line((cx + 3.0, cy + ch - 39.0), (cx + cw - 3.0, cy + ch - 39.0),
+            "RMR-PR-DOC", SLATE)
+    for i, row in enumerate(PR_ISSUES[:4]):
+        sh.text((cx + 4.0, cy + ch - 45.0 - i * 5.4),
+                "(%d) %s  %s  %s" % (i + 1, row[1], row[2], row[3]), 1.7,
+                "RMR-BODY", "RMR-PR-DOC", INK)
+    sh.text((cx + 3.0, cy + 3.0), "issued 2026-09-30 for tender", 1.6,
+            "RMR-MARK", "RMR-PR-DOC", SLATE)
+
+    # the package table, one row per tender lot
+    rows = [[r[0], r[2][:12], r[3]] for r in PR_PACKAGES[:6]]
+    _table(sh, x + 176.0, ty - 4.0, ("LOT", "FORM", "WKS"), (36.0, 44.0, 18.0),
+           rows, text=1.6)
+    sh.text((x + 14.0, y + 30.0), "8 LOTS  |  61 WEEKS OF TENDERING IN TOTAL",
+            2.0, "RMR-HEAD", "RMR-PR-PACK", TERRA)
+    sh.text((x + 14.0, y + 24.0), "budget 450,000  |  basis stated on the cover",
+            1.7, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_pr_programme(sh):
+    x, y, w, h = 316.0, 396.0, 250.0, 140.0
+    ty = _panel(sh, x, y, w, h, "PROCUREMENT PROGRAMME  |  RMR-PROCURE")
+
+    total = sum(int(r[2]) for r in PR_ACTIVITIES)
+    scale = 2.9
+    x0, y0 = x + 14.0, ty - 10.0
+    span = 40.0
+    for i in range(0, 7):
+        gx = x0 + span + i * 7.0 * scale
+        sh.line((gx, y0 - 62.0), (gx, y0 - 2.0), "RMR-PR-PROG", SLATE)
+        if i:
+            sh.text((gx, y0 + 1.5), "wk%d" % i, 1.5, "RMR-NUMBER",
+                    "RMR-PR-PROG", SLATE)
+    start = 0
+    for i, row in enumerate(PR_ACTIVITIES):
+        days = int(row[2])
+        by = y0 - 6.0 - i * 8.0
+        sh.text((x0, by), row[1], 1.7, "RMR-LABEL", "RMR-PR-PROG", INK)
+        bx = x0 + span + start * scale
+        sh.solid((bx, by - 0.6), days * scale, 2.6, "RMR-PR-PROG",
+                 TERRA if i % 2 == 0 else TEAL)
+        sh.text((bx + days * scale + 1.4, by), str(days), 1.5, "RMR-NUMBER",
+                "RMR-PR-PROG", SLATE)
+        start += days
+    sh.text((x0, y + 20.0), "%d DAYS IN TOTAL  |  7 ACTIVITIES" % total, 2.0,
+            "RMR-HEAD", "RMR-PR-PROG", TERRA)
+    sh.text((x0, y + 14.0), "award and standstill is the longest single step",
+            1.7, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x0, y + 9.0), "from tender issue to possession", 1.7, "RMR-NOTE",
+            "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_pr_boq(sh):
+    x, y, w, h = 576.0, 396.0, 240.0, 140.0
+    ty = _panel(sh, x, y, w, h, "BILL OF QUANTITIES  |  RMR-BOQ")
+
+    rows, total = [], 0.0
+    for r in PR_BOQ:
+        if r[2] == "item":
+            continue
+        qty = PR_QTY[r[0]]
+        rate = float(r[3])
+        amount = qty * rate
+        total += amount
+        rows.append([r[0], "%g" % qty, r[2], "{:,.2f}".format(rate),
+                     pr_money(amount)])
+    _table(sh, x + 12.0, ty - 4.0, ("ITEM", "QTY", "UNIT", "RATE", "AMOUNT"),
+           (30.0, 26.0, 20.0, 30.0, 44.0), rows, text=1.55)
+    sh.text((x + 12.0, y + 28.0), "TOTAL  " + pr_money(total), 3.4,
+            "RMR-NUMBER", "RMR-PR-BOQ", TERRA)
+    sh.text((x + 12.0, y + 20.0), "eight measured items  |  two provisional sums",
+            1.7, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 12.0, y + 14.0), "rates from *RMR-BOQ-SPECS*", 1.7,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_pr_compare(sh):
+    x, y, w, h = 20.0, 242.0, 250.0, 144.0
+    ty = _panel(sh, x, y, w, h, "TENDER COMPARISON  |  RMR-BIDCOMPARE")
+
+    low = min(p for _, p in PR_BIDS)
+    high = max(p for _, p in PR_BIDS)
+    spread = (high - low) / ((high + low) / 2.0)
+    scale = 150.0 / high
+    for i, (name, price) in enumerate(PR_BIDS):
+        by = ty - 12.0 - i * 15.0
+        sh.text((x + 12.0, by + 4.0), name, 1.7, "RMR-LABEL", "RMR-PR-BID",
+                INK)
+        sh.solid((x + 12.0, by - 3.0), price * scale, 4.0, "RMR-PR-BID",
+                 TEAL if price == low else SLATE)
+        sh.text((x + 14.0 + price * scale, by - 2.0), pr_money(price), 1.7,
+                "RMR-NUMBER", "RMR-PR-BID", TERRA if price == low else INK)
+    sh.text((x + 12.0, y + 42.0),
+            "LOWEST  %s  |  SPREAD  %.1f PER CENT" % (pr_money(low),
+                                                      spread * 100.0),
+            2.0, "RMR-HEAD", "RMR-PR-BID", TERRA)
+    sh.text((x + 12.0, y + 35.0), "wide spread: check the bills before award",
+            1.7, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    for i, (label, rgb) in enumerate([("LOW", TEAL), ("ON BUDGET", TEAL),
+                                      ("HIGH", GOLD), ("OVER BUDGET", TERRA)]):
+        bx = x + 12.0 + i * 58.0
+        sh.solid((bx, y + 21.0), 12.0, 4.0, "RMR-PR-BID", rgb)
+        sh.text((bx, y + 14.0), label, 1.5, "RMR-NOTE", "RMR-PR-BID", rgb)
+    return ty
+
+
+def draw_pr_assess(sh):
+    x, y, w, h = 280.0, 242.0, 250.0, 144.0
+    ty = _panel(sh, x, y, w, h, "TENDER ASSESSMENT  |  RMR-TENDERMATRIX")
+
+    rows = [[r[0], r[1][:18], str(8 - i), r[2]] for i, r in enumerate(PR_GRADES)]
+    _table(sh, x + 12.0, ty - 4.0, ("GRADE", "TENDERER", "QLTY", "ACTION"),
+           (24.0, 80.0, 22.0, 34.0), rows, text=1.55)
+    sh.text((x + 12.0, y + 30.0), "GRADES A TO E  |  QUALITY OUT OF 10",
+            2.0, "RMR-HEAD", "RMR-PR-BID", TERRA)
+    sh.text((x + 12.0, y + 23.0), "the award stays with the panel, the matrix "
+            "records the marks", 1.6, "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    sh.text((x + 12.0, y + 17.0), "actions come from *RMR-TENDER-SPECS*", 1.6,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_pr_rfi(sh):
+    x, y, w, h = 540.0, 242.0, 276.0, 144.0
+    ty = _panel(sh, x, y, w, h, "QUERIES  |  RMR-RFI / RMR-RFILOG")
+
+    cx, cy, cw, ch = x + 12.0, ty - 58.0, 150.0, 52.0
+    sh.rect((cx, cy), cw, ch, "RMR-PR-RFI", SAND)
+    sh.solid((cx, cy + ch - 9.0), cw, 9.0, "RMR-PR-RFI", TEAL)
+    sh.text((cx + 3.0, cy + ch - 6.5), "RFI-002  |  HIGH  |  DETAIL", 2.0,
+            "RMR-HEAD", "RMR-PR-RFI", SAND)
+    sh.text((cx + 3.0, cy + ch - 16.0), "Confirm the upstand", 2.0, "RMR-BODY",
+            "RMR-PR-RFI", INK)
+    sh.text((cx + 3.0, cy + ch - 21.0), "detail at the parapet", 2.0,
+            "RMR-BODY", "RMR-PR-RFI", INK)
+    sh.text((cx + 3.0, cy + ch - 28.0), "Ref A-201 / 7.4", 1.6, "RMR-NOTE",
+            "RMR-PR-RFI", SLATE)
+    sh.text((cx + 3.0, cy + ch - 33.0), "due 2026-10-05  |  5 days", 1.6,
+            "RMR-NOTE", "RMR-PR-RFI", SLATE)
+    sh.text((cx + 3.0, cy + 3.0), "STATUS OPEN  |  3 RAISED", 1.7, "RMR-MARK",
+            "RMR-PR-RFI", SLATE)
+
+    rows = [[r[0][:8], r[1][:6], r[2]] for r in PR_RFIS[:5]]
+    _table(sh, x + 170.0, ty - 4.0, ("TYPE", "PRIOR", "DAYS"), (36.0, 32.0, 22.0),
+           rows, text=1.55)
+    sh.text((x + 12.0, y + 18.0), "REGISTER  |  CSV EXPORT ON DEMAND", 1.9,
+            "RMR-HEAD", "RMR-PR-RFI", TERRA)
+    sh.text((x + 12.0, y + 11.0), "response times from *RMR-RFI-SPECS*", 1.6,
+            "RMR-NOTE", "RMR-A-TEXT", SLATE)
+    return ty
+
+
+def draw_pr_issue(sh):
+    x, y, w, h = 20.0, 74.0, 286.0, 158.0
+    ty = _panel(sh, x, y, w, h, "ISSUE REGISTER  |  RMR-ISSUELOG")
+
+    rows = [[r[0], r[1][:18], r[2], "P%d" % (i + 1), r[3][:16]]
+            for i, r in enumerate(PR_ISSUES)]
+    _table(sh, x + 12.0, ty - 4.0, ("DOC", "TYPE", "SIZE", "REV", "PURPOSE"),
+           (34.0, 86.0, 22.0, 20.0, 62.0), rows, text=1.55)
+    sh.text((x + 12.0, y + 52.0), "6 DOCUMENTS  |  TRANSMITTAL RECORDED",
+            2.0, "RMR-HEAD", "RMR-PR-ISSUE", TERRA)
+
+    sx, sy, sw, sh_ = x + 12.0, y + 10.0, 260.0, 36.0
+    sh.rect((sx, sy), sw, sh_, "RMR-PR-ISSUE", SAND)
+    sh.solid((sx, sy + sh_ - 7.0), sw, 7.0, "RMR-PR-ISSUE", TEAL)
+    sh.text((sx + 3.0, sy + sh_ - 5.2), "TRANSMITTAL  T-014  |  ISSUED FOR "
+            "TENDER", 1.8, "RMR-HEAD", "RMR-PR-ISSUE", SAND)
+    sh.text((sx + 3.0, sy + 22.0), "TO  the tenderers on the approved list",
+            1.7, "RMR-BODY", "RMR-PR-ISSUE", INK)
+    sh.text((sx + 3.0, sy + 17.0), "DATE  2026-09-30  |  BY  project extranet",
+            1.7, "RMR-BODY", "RMR-PR-ISSUE", INK)
+    sh.text((sx + 3.0, sy + 12.0), "PURPOSE  tender  |  returnable schedule "
+            "enclosed", 1.7, "RMR-BODY", "RMR-PR-ISSUE", INK)
+    sh.line((sx + 3.0, sy + 8.0), (sx + 120.0, sy + 8.0), "RMR-PR-ISSUE",
+            SLATE)
+    sh.text((sx + 3.0, sy + 4.0), "received by", 1.5, "RMR-MARK",
+            "RMR-PR-ISSUE", SLATE)
+    sh.line((sx + 130.0, sy + 8.0), (sx + 250.0, sy + 8.0), "RMR-PR-ISSUE",
+            SLATE)
+    sh.text((sx + 130.0, sy + 4.0), "date received", 1.5, "RMR-MARK",
+            "RMR-PR-ISSUE", SLATE)
+    return ty
+
+
+def draw_pr_contract(sh):
+    x, y, w, h = 316.0, 74.0, 240.0, 158.0
+    ty = _panel(sh, x, y, w, h, "CONTRACT DATA  |  RMR-CONTRACT")
+
+    cx, cy, cw, ch = x + 14.0, ty - 74.0, 214.0, 64.0
+    sh.rect((cx, cy), cw, ch, "RMR-PR-CONTRACT", SAND)
+    sh.solid((cx, cy + ch - 9.0), cw, 9.0, "RMR-PR-CONTRACT", TERRA)
+    sh.text((cx + 3.0, cy + ch - 6.5), "CONTRACT DATA  |  JCT D&B 2016", 1.9,
+            "RMR-HEAD", "RMR-PR-CONTRACT", SAND)
+    sh.text((cx + 3.0, cy + ch - 19.0), "DESIGN AND BUILD", 3.8, "RMR-TITLE",
+            "RMR-PR-CONTRACT", TERRA)
+    sh.text((cx + 3.0, cy + ch - 25.0), "contractor designs to employer's "
+            "requirements", 1.5, "RMR-NOTE", "RMR-PR-CONTRACT", SLATE)
+    for i, (label, value) in enumerate([("SUM", "1,250,000"),
+                                        ("RET", "5.0 pc"),
+                                        ("DAYS", "240"),
+                                        ("LAD", "2,500 / wk")]):
+        bx = cx + 3.0 + i * 52.0
+        sh.text((bx, cy + 22.0), label, 1.4, "RMR-NOTE", "RMR-PR-CONTRACT",
+                SLATE)
+        sh.text((bx, cy + 13.0), value, 2.4, "RMR-NUMBER", "RMR-PR-CONTRACT",
+                INK)
+    sh.text((cx + 3.0, cy + 4.0), "retention 62,500  |  cap 125,000", 1.5,
+            "RMR-BODY", "RMR-PR-CONTRACT", INK)
+
+    rows = [[r[0], r[2]] for r in PR_CONTRACTS[:4]]
+    _table(sh, x + 14.0, ty - 84.0, ("FORM", "DEFECTS"), (78.0, 26.0), rows,
+           text=1.5)
+    sh.text((x + 14.0, y + 8.0), "34.3 WEEKS  |  DAMAGES CAPPED AT 10 PER CENT",
+            1.6, "RMR-MARK", "RMR-PR-CONTRACT", SLATE)
+    return ty
+
+
+def draw_pr_change(sh):
+    x, y, w, h = 576.0, 74.0, 240.0, 158.0
+    ty = _panel(sh, x, y, w, h, "CHANGE AND REPORT  |  RMR-CHANGE")
+
+    sh.text((x + 12.0, ty - 8.0), "CHANGE RECORD  |  VARIATION ORDER", 2.2,
+            "RMR-HEAD", "RMR-PR-CHANGE", TERRA)
+    sh.text((x + 12.0, ty - 15.0), "Ref VO  |  2026-09-30", 1.8, "RMR-NOTE",
+            "RMR-PR-CHANGE", SLATE)
+    for i, (label, value, size) in enumerate([("BASE", "18,500", 2.6),
+                                             ("OH&P 12 pc", "2,220", 2.0),
+                                             ("NET", "20,720", 3.2),
+                                             ("TIME", "5 days", 2.0)]):
+        by = ty - 24.0 - i * 9.0
+        sh.text((x + 12.0, by), label, 1.7, "RMR-NOTE", "RMR-PR-CHANGE", SLATE)
+        sh.text((x + 92.0, by - 0.6), value, size, "RMR-NUMBER",
+                "RMR-PR-CHANGE", TERRA if label == "NET" else INK)
+    sh.line((x + 12.0, y + 66.0), (x + 224.0, y + 66.0), "RMR-PR-CHANGE", SLATE)
+
+    for i, r in enumerate(PR_CHANGES[:4]):
+        sh.text((x + 12.0, y + 60.0 - i * 5.6), "%s  %s" % (r[0], r[1]), 1.6,
+                "RMR-BODY", "RMR-PR-CHANGE", INK)
+    sh.rect((x + 130.0, y + 26.0), 94.0, 30.0, "RMR-A-FRAME", SAND)
+    sh.solid((x + 130.0, y + 49.0), 94.0, 7.0, "RMR-PR-PACK", TERRA)
+    sh.text((x + 133.0, y + 51.0), "PROCUREMENT REPORT", 1.8, "RMR-HEAD",
+            "RMR-PR-PACK", SAND)
+    sh.text((x + 133.0, y + 42.0), "8 packages", 1.6, "RMR-BODY",
+            "RMR-PR-DOC", INK)
+    sh.text((x + 133.0, y + 37.0), "7 activities", 1.6, "RMR-BODY",
+            "RMR-PR-DOC", INK)
+    sh.text((x + 133.0, y + 32.0), "10 bill rates", 1.6, "RMR-BODY",
+            "RMR-PR-DOC", INK)
+    sh.text((x + 133.0, y + 27.0), "txt export", 1.6, "RMR-MARK",
+            "RMR-PR-DOC", SLATE)
+    return ty
+
+
+def build_procurement():
+    global SHEET_TITLE, SHEET_SUBTITLE, SHEET_NOTE
+    SHEET_TITLE = "PROCUREMENT AND CONTRACT SHEET"
+    SHEET_SUBTITLE = ("TENDER PACKAGES, PROCUREMENT PROGRAMME, BILLS OF QUANTITIES, "
+                      "TENDER COMPARISON AND ASSESSMENT,\nQUERIES, ISSUE REGISTERS, "
+                      "CONTRACT DATA, CHANGE CONTROL AND THE PROCUREMENT REPORT")
+    SHEET_NOTE = ("The 16.0 suite: how the design is bought, priced, queried and\n"
+                  "instructed, driven by editable procurement tables.")
+    doc = build_document()
+    sh = Sheet(doc)
+    draw_frame(sh)
+    draw_header(sh)
+    draw_pr_cover(sh)
+    draw_pr_programme(sh)
+    draw_pr_boq(sh)
+    draw_pr_compare(sh)
+    draw_pr_assess(sh)
+    draw_pr_rfi(sh)
+    draw_pr_issue(sh)
+    draw_pr_contract(sh)
+    draw_pr_change(sh)
+    draw_title_block(sh)
+    return doc
+
 def build():
     doc = build_document()
     sh = Sheet(doc)
@@ -5783,6 +6111,22 @@ def main():
              len(DATA["civ_manholes"]), len(DATA["civ_surfaces"]),
              len(DATA["civ_ext"]), len(DATA["civ_marks"]),
              len(DATA["civ_bonds"]), len(DATA["civ_contours"])))
+
+    procurement = build_procurement()
+    pr_path = os.path.join(OUT_DIR, "RooMNRooF_PRO_Procurement_Contract_Suite.dxf")
+    procurement.saveas(pr_path)
+    print("DXF  :", pr_path, os.path.getsize(pr_path), "bytes")
+    try:
+        print("PNG  :", render_png(procurement, os.path.join(
+            OUT_DIR, "RooMNRooF_PRO_Procurement_Contract_Suite.png"), dpi=150))
+    except Exception as exc:
+        print("Procurement PNG render skipped:", exc)
+    print("packages: %d | activities: %d | bill items: %d | grades: %d | "
+          "queries: %d | contracts: %d | changes: %d | issue types: %d"
+          % (len(DATA["proc_packages"]), len(DATA["proc_activities"]),
+             len(DATA["proc_boq"]), len(DATA["proc_grades"]),
+             len(DATA["proc_rfis"]), len(DATA["proc_contracts"]),
+             len(DATA["proc_changes"]), len(DATA["proc_issues"])))
     return 0
 
 

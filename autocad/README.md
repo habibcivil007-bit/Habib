@@ -1,4 +1,4 @@
-# RooMNRooF PRO 2D AutoCAD Standard — 15.0 SITE, CIVIL AND INFRASTRUCTURE SUITE
+# RooMNRooF PRO 2D AutoCAD Standard — 16.0 PROCUREMENT AND CONTRACT SUITE
 
 `RooMNRooF_Master.lsp` is a professional, metric AutoLISP generator for a modern
 consultant 2D CAD standard. It creates a consistent visual system rather than only a
@@ -66,9 +66,16 @@ markings, a longitudinal profile with chainages and levels, plane-fit
 contours, cut and fill volumes with a bulking factor, drainage runs with
 invert levels and a minimum gradient check, manholes and gullies, paving
 bond layouts, an external works schedule and a civil report, all on a new
-**SITE** layer group `RMR-C-`).
+**SITE** layer group `RMR-C-`) plus the 16.0 procurement and contract suite
+(tender package covers with their contents lists, a procurement programme
+with a bar chart, a priced bill of quantities, a tender comparison against
+the lowest bid, a tender assessment matrix, requests for information with a
+query register and CSV export, an issue and transmittal register, contract
+data sheets with retention and liquidated damages, change control records
+and a procurement report, all on a new **PROCUREMENT** layer group
+`RMR-PR-`).
 
-Version string inside the LISP: `*RMR-VERSION* = "15.0 SITE, CIVIL AND INFRASTRUCTURE SUITE"`.
+Version string inside the LISP: `*RMR-VERSION* = "16.0 PROCUREMENT AND CONTRACT SUITE"`.
 
 ## Package contents
 
@@ -101,7 +108,10 @@ Version string inside the LISP: `*RMR-VERSION* = "15.0 SITE, CIVIL AND INFRASTRU
 | `preview/RooMNRooF_PRO_Facility_Management_Suite.png` | Rendered facility management sheet. |
 | `preview/RooMNRooF_PRO_Energy_Sustainability_Suite.dxf` | A1 sheet showing the 14.0 energy suite: an external wall section reduced to its U value and verdict, the U value schedule, a thermal bridge table with a junction diagram and its total W/K, energy demand with the operational rating ladder, photovoltaic array with payback, a water fixture table against the benchmarks, daylight factor and overheating panels, operational and embodied carbon, the sustainability report cover and a low carbon payback comparison. |
 | `preview/RooMNRooF_PRO_Energy_Sustainability_Suite.png` | Rendered energy and sustainability sheet. |
-| `preview/RooMNRooF_PRO_Site_Civil_Infrastructure_Suite.dxf` | A1 sheet showing the 15.0 site and civil suite: a road corridor with offset kerb lines and a kerb section, the road type table, a longitudinal profile with its chainages and levels, contours over a site with a cut and fill section, a drainage run with its invert schedule, manholes, a gully run, two paving bonds, the external works schedule with its total, the marking standards and the civil report. |
+| `preview/RooMNRooF_PRO_Site_Civil_Infrastructure_Suite.dxf` | A1 sheet showing the 15.0 site and civil suite: a road corridor with offset kerb lines and a kerb section, the road type table, a longitudinal profile with its chainages and levels, contours over a site with a cut and fill section, a drainage run with its invert schedule, manholes, a gully run, two paving bonds, the external works schedule with its total, |
+| `preview/RooMNRooF_PRO_Site_Civil_Infrastructure_Suite.png` | Rendered site and civil sheet. |
+| `preview/RooMNRooF_PRO_Procurement_Contract_Suite.png` | Rendered procurement and contract sheet. |
+| `preview/RooMNRooF_PRO_Procurement_Contract_Suite.dxf` | A1 sheet showing the 16.0 procurement suite: a tender package cover beside the lot table, the procurement programme with its bar chart, a priced bill of quantities with its total, a tender comparison chart with the cost bands, the assessment matrix, an RFI card beside the query table, the issue register with a transmittal slip, contract data with its damages and retention, and the change record beside the procurement report. |
 | `tools/rmr_lint.py` | Standalone static checker that validates the LISP structure before delivery. |
 | `tools/make_preview_dxf.py` | Regenerates the preview DXF/PNGs directly from the LISP data tables (needs `ezdxf`, `matplotlib`). |
 | `tools/check_preview_sheets.py` | Layout audit for the generated sheets: text outside the frame and copy that would overprint other copy. |
@@ -121,7 +131,7 @@ inside AutoCAD by loading the LISP and running `RMR-SAVE-TEMPLATE`.
 additionally refreshes the RMR-owned text styles to the PRO font stack; set
 `*RMR-FORCE-STYLE-REFRESH*` to `T` to force the same refresh from `RMR-MASTER`.
 
-## Command reference (177 commands)
+## Command reference (188 commands)
 
 ### Setup, palette and templates
 | Command | What it does |
@@ -267,7 +277,7 @@ additionally refreshes the RMR-owned text styles to the PRO font stack; set
 | Command | What it does |
 | --- | --- |
 | `RMR-ALIAS` | Discovers every `C:RMR-*` command from the symbol table, registers a short alias for each one (`RMR-AXO` → `RAXO`) with `vlax-add-cmd`, and writes ready-to-paste lines to `RooMNRooF.pgp`. Because the list is discovered at run time it can never fall out of step with the code. |
-| `RMR-TOOLPALETTE` | Writes `RooMNRooF.mnu`: a pull-down menu with 21 sections — one per suite, covering all 177 commands — plus a floating toolbar. Load it with `MENULOAD` (or `CUILOAD` on newer builds). |
+| `RMR-TOOLPALETTE` | Writes `RooMNRooF.mnu`: a pull-down menu with 22 sections — one per suite, covering all 188 commands — plus a floating toolbar. Load it with `MENULOAD` (or `CUILOAD` on newer builds). |
 | `RMR-AUTO` | Runs the scripted sequence in `*RMR-AUTO-SEQUENCE*` (build the standard, set the scale, force ByLayer, write the drawing properties, audit stray layers, write the aliases, purge and audit) and writes `RooMNRooF_Automation_Log.txt` beside the drawing. |
 | `RMR-BATCH` | Picks any drawing in a folder, asks which commands to run, and writes `RooMNRooF-Batch.scr` that opens every `.dwg` in that folder, runs the steps and saves and closes. Review it first, then run it with `SCRIPT`. |
 
@@ -342,6 +352,21 @@ additionally refreshes the RMR-owned text styles to the PRO font stack; set
 | `RMR-PAVING` | Paving layout: pick the area and the bond from `*RMR-BOND-SPECS*`, and it draws the bond lines, counts the rows and columns of units and reports the area. |
 | `RMR-EXTWORKS` | External works schedule: asks a quantity for every item in `*RMR-EXTWORKS-SPECS*`, prices it at the table rate, draws a five column schedule and reports the total. |
 | `RMR-CIVILREPORT` | Civil report for the session: the road, drainage, manhole and earthwork tables beside everything `*RMR-CIVIL-LOG*` recorded, written to a text file. |
+
+### Procurement and contract suite (new in 16.0)
+| Command | What it does |
+| --- | --- |
+| `RMR-TENDER` | Tender package cover from `*RMR-PACKAGE-SPECS*`: the lot, the contract form, the tender period and the basis of tender, drawn as a branded cover with a numbered contents list from `*RMR-ISSUE-SPECS*`, and logged to `*RMR-PROC-LOG*`. |
+| `RMR-PROCURE` | Procurement programme: prequalification through to start on site from `*RMR-PROCURE-SPECS*`, drawn as a week grid with a bar per activity, the duration on every bar and the activities chained from the tender issue date. |
+| `RMR-BOQ` | Bill of quantities: asks a quantity for every measured item in `*RMR-BOQ-SPECS*`, prices it at the table rate and draws a six column bill with the grand total underneath. |
+| `RMR-BIDCOMPARE` | Tender comparison: up to eight tender sums, a table with each bid against the lowest and a cost band (`LOW`, `ON BUDGET`, `HIGH`, `OVER BUDGET`), plus a verdict on the spread. |
+| `RMR-TENDERMATRIX` | Tender assessment matrix: a quality score out of 10 and a note for every grade A to E in `*RMR-TENDER-SPECS*`, with the action from the table. No arithmetic award is made, the panel keeps the decision. |
+| `RMR-RFI` | Request for information: takes the query, its reference and the response date, numbers it `RFI-001` upward from `*RMR-RFI-SPECS*`, draws a query card with a response line and records it in `*RMR-RFI-LOG*`. |
+| `RMR-RFILOG` | Query register: every RFI raised this session with its type, reference, due date and status, plus a CSV export to the file you choose. |
+| `RMR-ISSUELOG` | Issue and transmittal register for the procurement set from `*RMR-ISSUE-SPECS*`: document number, type, size, revision, purpose and issue date. |
+| `RMR-CONTRACT` | Contract data sheet from `*RMR-CONTRACT-SPECS*`: contract sum, retention, period, liquidated damages per week and the damages cap, with the retention held and the cap in money. |
+| `RMR-CHANGE` | Change control record from `*RMR-CHANGE-SPECS*`: the base value, overhead and profit, the net effect and the time impact in days. |
+| `RMR-PROCREPORT` | Procurement report: the package, activity, bill rate and change tables beside everything `*RMR-PROC-LOG*` recorded, written to a text file. |
 
 ### Facility management suite (new in 13.0)
 | Command | What it does |
@@ -486,6 +511,18 @@ All visual data lives in plain editable tables near the top of the LISP:
 - `*RMR-ROADMARK-SPECS*` — `(Mark Width_mm Gap_mm Note)`, 6 markings
 - `*RMR-CONTOUR-SPECS*` — `(Interval_m Note)`, 5 contour intervals
 - `*RMR-BOND-SPECS*` — `(Pattern OffsetRatio Note)`, 4 paving bonds
+- `*RMR-PACKAGE-SPECS*` — `(Lot Title ContractForm Weeks Note)`, 8 tender
+  packages from main works to specialist installation
+- `*RMR-PROCURE-SPECS*` — `(Activity Title Days Note)`, 7 procurement
+  activities, 40 days in total
+- `*RMR-BOQ-SPECS*` — `(Item Description Unit Rate Note)`, 10 bill items,
+  eight measured and two provisional sums
+- `*RMR-TENDER-SPECS*` — `(Grade Description Action)`, 5 tender grades A to E
+- `*RMR-RFI-SPECS*` — `(Type Priority ResponseDays Note)`, 6 query types
+- `*RMR-CONTRACT-SPECS*` — `(Form Title DefectsMonths Note)`, 6 contract
+  forms including JCT, NEC4 and DOM/2
+- `*RMR-CHANGE-SPECS*` — `(Ref Title LeadDays Note)`, 6 change types
+- `*RMR-ISSUE-SPECS*` — `(Type Title Size Purpose)`, 6 document types
 
 Groups currently shipped: **Control, Main Theme, Furniture, Structural, Plumbing,
 Services, Facility, Sustainability, Site, Annotation, Presentation**. Version 4.0 adds `RMR-A-MATCH` (match / break / cut
@@ -501,7 +538,10 @@ version 14.0 adds the **Sustainability** group — `RMR-ES-FABRIC`,
 version 15.0 adds the **Site** group — `RMR-C-ROAD`, `RMR-C-KERB`,
 `RMR-C-MARK`, `RMR-C-PROFILE`, `RMR-C-CONTOUR`, `RMR-C-DRAIN`,
 `RMR-C-MANHOLE`, `RMR-C-PAVING`, `RMR-C-EARTH` and `RMR-C-SITE`, so the
-civil work has its own true-colour layers as well. Add a
+civil work has its own true-colour layers as well, and version 16.0 adds the
+**Procurement** group — `RMR-PR-PACK`, `RMR-PR-DOC`, `RMR-PR-PROG`,
+`RMR-PR-BOQ`, `RMR-PR-BID`, `RMR-PR-RFI`, `RMR-PR-ISSUE`,
+`RMR-PR-CONTRACT` and `RMR-PR-CHANGE`. Add a
 row (or a whole new group) and every generator,
 legend, layer-group command and the preview tool pick it up automatically. For
 non-LISP workflows use `RMR-EXPORT-PALETTE` / `RMR-IMPORT-PALETTE` (CSV round-trip).
@@ -597,6 +637,12 @@ RMR-CONTOUR  RMR-CUTFILL              ; levels, then the earthworks
 RMR-DRAINAGE  RMR-MANHOLE  RMR-GULLY  ; the run, the chambers, the gullies
 RMR-PAVING  RMR-EXTWORKS              ; bonds off the kerb, then the rates
 RMR-CIVILREPORT                       ; the civil record for the session
+RMR-TENDER  RMR-PROCURE               ; the package, then the route to site
+RMR-BOQ  RMR-BIDCOMPARE               ; price it, then compare the bids
+RMR-TENDERMATRIX                      ; mark the tenders
+RMR-RFI  RMR-RFILOG                   ; ask, then keep the register
+RMR-ISSUELOG  RMR-CONTRACT            ; what went out, on what terms
+RMR-CHANGE  RMR-PROCREPORT            ; the change, then the report
 RMR-TRANSMITTAL      ; issue record for the set
 RMR-BACKUP           ; timestamped safety copy
 RMR-SAVE-TEMPLATE    ; freeze as .DWT
@@ -605,7 +651,7 @@ RMR-SAVE-TEMPLATE    ; freeze as .DWT
 ## Preview sheet and QA tooling
 
 `tools/make_preview_dxf.py` parses the LISP data tables (it never hard-codes palette
-values) and rebuilds thirteen A1 sheets: the standard sheet (below) and
+values) and rebuilds fourteen A1 sheets: the standard sheet (below) and
 `RooMNRooF_PRO_Studio_Suite.dxf`, which previews the 4.0 studio suite — layout and
 viewport setup, the branded `RMR-TITLEBLOCK`, section / elevation / match / break /
 cloud markers, the `RMR-SYM-*` symbol gallery, a door schedule and the project-data
@@ -667,7 +713,15 @@ kerb section beside the road type table, the longitudinal profile with its
 chainage axis and levels, the contour plan and the cut and fill section, the
 drainage run with its invert schedule, the gully run and a manhole callout,
 the running bond and herringbone paving panels, the external works schedule
-with its total, the marking standards panel and the civil report cover.
+with its total, the marking standards panel and the civil report cover, and
+`RooMNRooF_PRO_Procurement_Contract_Suite.dxf`, which previews the 16.0
+procurement suite: the tender package cover with its contents list beside
+the lot table, the procurement programme with its week grid and bars, the
+priced bill with its total, the tender comparison chart with the four cost
+bands, the assessment matrix, the RFI card beside the query table, the issue
+register over a transmittal slip, the contract data sheet with its four
+headline figures and the defects table, and the change record beside the
+procurement report block.
 The standard sheet contains: sample 1:50 apartment plan with walls,
 doors, glass, columns, furniture, plumbing, grid bubbles, room tags, dimensions,
 keynotes, level datum, section marker, north arrow, scale bar, area schedule,
@@ -682,14 +736,14 @@ python -m venv .venv-rmr && .venv-rmr/bin/pip install ezdxf matplotlib
 
 `tools/check_preview_sheets.py` reads the generated DXFs back and reports copy that
 runs outside the sheet frame and text boxes that would print on top of each other.
-Current state across the thirteen sheets: **0 problems** (3,400 text entities and
-6,451 geometry entities checked).
+Current state across the fourteen sheets: **0 problems** (3,722 text entities
+and 7,012 geometry entities checked).
 
 `tools/rmr_lint.py` statically checks the LISP before every delivery (string
 termination, parenthesis balance, defun argument/local hygiene, duplicate defuns,
 undeclared `setq`, unknown function calls, quoted-symbol references and unset global
-variables). Current state: **PASS**, 0 findings (604,771 bytes / 14,378 lines, 400 defuns,
-177 commands).
+variables). Current state: **PASS**, 0 findings (645,946 bytes / 15,252 lines, 416 defuns,
+188 commands).
 
 ```bash
 python3 autocad/tools/rmr_lint.py autocad/RooMNRooF_Master.lsp
@@ -778,6 +832,29 @@ python3 autocad/tools/rmr_lint.py autocad/RooMNRooF_Master.lsp
   because build-up layer names are drawing descriptions rather than material
   names. If you add a new layer name to `*RMR-BUILDUP-SPECS*`, add it to the
   map as well or it will fall back to a lambda of 0.500.
+- `RMR-BOQ` prices only the eight measured items; the two provisional sums
+  are listed on the bill but are not asked for, so the total excludes them.
+  Add the provisional sums by hand, or convert them to measured items in
+  `*RMR-BOQ-SPECS*` before issuing the bill.
+- `RMR-BIDCOMPARE` compares the tenders against the lowest sum only. It does
+  not normalise for qualifications, programme, exclusions or arithmetic
+  errors, so a `LOW` band still has to be checked against the bills before
+  award.
+- `RMR-TENDERMATRIX` records grades, quality marks and notes, and leaves the
+  award with the panel: the action column is the table's advice, not a
+  computed score.
+- `RMR-PROCURE` chains the activities end to end from the issue date. It does
+  not model overlapping activities, float or working days, so a standstill
+  period that runs in parallel with mobilisation has to be edited in
+  `*RMR-PROCURE-SPECS*`.
+- The query register exports only what this session raised. `*RMR-RFI-LOG*`
+  lives in memory, so reopen the CSV or the drawing for an earlier run.
+- `RMR-CONTRACT` computes retention and the damages cap from the entered
+  percentages; it does not apply the contract's payment terms, the retention
+  release at practical completion or half at the end of the defects period.
+- `RMR-CHANGE` applies a single overhead and profit percentage to the base
+  value. It is a record of an agreed figure, not a valuation: daywork,
+  measured rates and loss and expense still need their own build-up.
 - `RMR-ROAD` offsets the centreline with the shared mitred offsetter, so a
   centreline that turns back inside half the carriageway will still fold the
   kerb line through itself. Keep the radius wider than the road.

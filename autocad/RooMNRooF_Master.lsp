@@ -74,6 +74,12 @@
 ;;;   cut and fill volumes with a bulking factor, drainage runs with invert
 ;;;   levels and gradient checks, manholes, gullies, paving bonds, an external
 ;;;   works schedule and a civil report, plus an RMR-C- site layer group.
+;;;   Version 16.0 adds the procurement and contract suite: tender package
+;;;   covers, a procurement programme with a bar chart, a priced bill of
+;;;   quantities, tender comparison and assessment, requests for information
+;;;   with a query register and CSV export, an issue register, contract data
+;;;   sheets with retention and liquidated damages, change control and a
+;;;   procurement report, plus an RMR-PR- procurement layer group.
 ;;;
 ;;; Main command
 ;;;   RMR-MASTER       Build / refresh the standard in the current drawing
@@ -285,6 +291,19 @@
 ;;;   RMR-EXTWORKS    External works schedule and cost
 ;;;   RMR-CIVILREPORT Civil report for the session
 ;;;
+;;; Procurement and contract commands
+;;;   RMR-TENDER      Tender package cover with its contents list
+;;;   RMR-PROCURE     Procurement programme with a bar chart
+;;;   RMR-BOQ         Priced bill of quantities with a total
+;;;   RMR-BIDCOMPARE  Tender comparison against the lowest
+;;;   RMR-TENDERMATRIX Tender assessment matrix
+;;;   RMR-RFI         Request for information card and log entry
+;;;   RMR-RFILOG      Query register with a CSV export
+;;;   RMR-ISSUELOG    Issue and transmittal register
+;;;   RMR-CONTRACT    Contract data sheet with damages and retention
+;;;   RMR-CHANGE      Change control record with time impact
+;;;   RMR-PROCREPORT  Procurement report for the session
+;;;
 ;;; IMPORTANT
 ;;;   1. This is an AutoLISP source file. APPLOAD it in AutoCAD.
 ;;;   2. Run RMR-MASTER in a blank drawing before drawing production work.
@@ -412,7 +431,18 @@
    ("RMR-C-EARTH"   "SITE"       (130  92 160) "Continuous" 18 "Cut, fill and earthworks")
    ("RMR-C-SITE"    "SITE"       (145 155 160) "DASHED"       9 "Site boundary and setting out")
 
-   ;; 10. Presentation / plotting
+   ;; 10. Procurement and contract
+   ("RMR-PR-PACK"     "PROCUREMENT" (198  93  72) "Continuous" 35 "Tender package covers and headers")
+   ("RMR-PR-DOC"      "PROCUREMENT" (238 225 201) "Continuous" 18 "Tender documents and package lists")
+   ("RMR-PR-PROG"     "PROCUREMENT" ( 57 137 130) "Continuous" 25 "Procurement programmes and bars")
+   ("RMR-PR-BOQ"      "PROCUREMENT" (214 163  76) "Continuous" 18 "Bills of quantities and priced schedules")
+   ("RMR-PR-BID"      "PROCUREMENT" ( 47 116 181) "Continuous" 18 "Tender comparison and assessment")
+   ("RMR-PR-RFI"      "PROCUREMENT" (150 132 190) "Continuous" 25 "Queries, responses and query registers")
+   ("RMR-PR-ISSUE"    "PROCUREMENT" (145 155 160) "Continuous" 13 "Issue and transmittal registers")
+   ("RMR-PR-CONTRACT" "PROCUREMENT" ( 31  82 129) "Continuous" 30 "Contract data, terms and dates")
+   ("RMR-PR-CHANGE"   "PROCUREMENT" (198  93  72) "DASHED"     18 "Variations, instructions and change control")
+
+   ;; 11. Presentation / plotting
    ("RMR-PRES-TITLE" "PRESENTATION" (198  93  72) "Continuous" 25 "Title block and brand")
    ("RMR-PRES-KEY"   "PRESENTATION" (214 163  76) "Continuous" 18 "Keynotes and numbered tags")
    ("RMR-PRES-NORTH" "PRESENTATION" ( 57 137 130) "Continuous" 18 "North arrows and orientation")
@@ -470,7 +500,7 @@
 ;;; -----------------------------------------------------------------------------
 
 ;;; Suite version, printed by RMR-PALETTE and at load time.
-(setq *RMR-VERSION* "15.0 SITE, CIVIL AND INFRASTRUCTURE SUITE")
+(setq *RMR-VERSION* "16.0 PROCUREMENT AND CONTRACT SUITE")
 
 ;;; Annotation scale factor applied to every PRO symbol command.
 ;;; RMR-SCALE updates it. 1.0 means the drawing is annotated at 1:100 size.
@@ -653,6 +683,7 @@
     ((= (strcase group) "FACILITY") "RMR-FM-")
     ((= (strcase group) "SUSTAINABILITY") "RMR-ES-")
     ((= (strcase group) "SITE") "RMR-C-")
+    ((= (strcase group) "PROCUREMENT") "RMR-PR-")
     ((= (strcase group) "CONTROL") "RMR-00-")
     (T "RMR-")
   )
@@ -1290,6 +1321,8 @@
     ((= (strcase keyword) "ES") "SUSTAINABILITY")
     ((= (strcase keyword) "SITE") "SITE")
     ((= (strcase keyword) "CIVIL") "SITE")
+    ((= (strcase keyword) "PROCUREMENT") "PROCUREMENT")
+    ((= (strcase keyword) "PROC") "PROCUREMENT")
     ((= (strcase keyword) "ANNOTATION") "ANNOTATION")
     ((= (strcase keyword) "PRESENTATION") "PRESENTATION")
     ((= (strcase keyword) "CONTROL") "CONTROL")
@@ -1298,7 +1331,7 @@
 )
 
 (defun RMR:GroupKeywords ()
-  "Main Furniture Structural Plumbing MEP Facility Sustainability Site Annotation Presentation Control"
+  "Main Furniture Structural Plumbing MEP Facility Sustainability Site Procurement Annotation Presentation Control"
 )
 
 (defun RMR:DocSafe (/ acad doc)
@@ -1725,6 +1758,9 @@
   (princ "\nCivil: RMR-ROAD, RMR-KERB, RMR-ROADMARK, RMR-ROADPROFILE, RMR-CONTOUR")
   (princ "\nCivil: RMR-CUTFILL, RMR-DRAINAGE, RMR-MANHOLE, RMR-GULLY, RMR-PAVING")
   (princ "\nCivil: RMR-EXTWORKS, RMR-CIVILREPORT")
+  (princ "\nProcurement: RMR-TENDER, RMR-PROCURE, RMR-BOQ, RMR-BIDCOMPARE, RMR-TENDERMATRIX")
+  (princ "\nProcurement: RMR-RFI, RMR-RFILOG, RMR-ISSUELOG, RMR-CONTRACT, RMR-CHANGE")
+  (princ "\nProcurement: RMR-PROCREPORT")
   (princ)
 )
 
@@ -1746,7 +1782,7 @@
   (if (not (tblsearch "LAYER" "RMR-M-WALL"))
     (C:RMR-MASTER)
   )
-  (initget "Main Furniture Structural Plumbing Facility Sustainability Site Annotation Presentation Control")
+  (initget "Main Furniture Structural Plumbing Facility Sustainability Site Procurement Annotation Presentation Control")
   (setq group (getkword "\nDiscipline [Main/Furniture/Structural/Plumbing/Annotation/Presentation/Control] <Main>: "))
   (if (not group) (setq group "Main"))
   (setq group
@@ -1758,6 +1794,7 @@
       ((= (strcase group) "FACILITY") "FACILITY")
       ((= (strcase group) "SUSTAINABILITY") "SUSTAINABILITY")
       ((= (strcase group) "SITE") "SITE")
+      ((= (strcase group) "PROCUREMENT") "PROCUREMENT")
       ((= (strcase group) "ANNOTATION") "ANNOTATION")
       ((= (strcase group) "PRESENTATION") "PRESENTATION")
       (T "CONTROL")
@@ -1802,7 +1839,7 @@
       (RMR:Text (RMR:PT+ base 0.0 4.0) "CONSULTANT 2D COLOUR STANDARD" 2.5 "RMR-HEAD" "RMR-A-TEXT" *RMR-BRAND-INK*)
       (RMR:Line (RMR:PT+ base 0.0 1.5) (RMR:PT+ base 260.0 1.5) "RMR-A-FRAME" *RMR-BRAND-TEAL*)
       (setq y (- y 6.0))
-      (foreach group '("CONTROL" "MAIN THEME" "FURNITURE" "STRUCTURAL" "PLUMBING" "FACILITY" "SUSTAINABILITY" "SITE" "ANNOTATION" "PRESENTATION")
+      (foreach group '("CONTROL" "MAIN THEME" "FURNITURE" "STRUCTURAL" "PLUMBING" "FACILITY" "SUSTAINABILITY" "SITE" "PROCUREMENT" "ANNOTATION" "PRESENTATION")
         (setq first T)
         (foreach spec *RMR-LAYER-SPECS*
           (if (= (strcase (nth 1 spec)) group)
@@ -3338,6 +3375,19 @@
   (princ "\n  RMR-EXTWORKS       External works schedule and cost")
   (princ "\n  RMR-CIVILREPORT    Civil report for the session")
   (princ "\n")
+  (princ "\n Procurement and contract suite")
+  (princ "\n  RMR-TENDER         Tender package cover and contents")
+  (princ "\n  RMR-PROCURE        Procurement programme bar chart")
+  (princ "\n  RMR-BOQ            Priced bill of quantities")
+  (princ "\n  RMR-BIDCOMPARE     Tender comparison against the lowest")
+  (princ "\n  RMR-TENDERMATRIX   Tender assessment matrix")
+  (princ "\n  RMR-RFI            Request for information card")
+  (princ "\n  RMR-RFILOG         Query register with a CSV export")
+  (princ "\n  RMR-ISSUELOG       Issue and transmittal register")
+  (princ "\n  RMR-CONTRACT       Contract data sheet")
+  (princ "\n  RMR-CHANGE         Change control record")
+  (princ "\n  RMR-PROCREPORT     Procurement report for the session")
+  (princ "\n")
   (princ "\n Editable tables near the top of this file")
   (princ "\n  *RMR-LAYER-SPECS*    layer palette and group structure")
   (princ "\n  *RMR-TEXT-STYLES*    fonts, width factors and obliques")
@@ -3400,6 +3450,14 @@
   (princ "\n  *RMR-ROADMARK-SPECS*  marking widths and gaps")
   (princ "\n  *RMR-CONTOUR-SPECS*   contour intervals")
   (princ "\n  *RMR-BOND-SPECS*      paving bond patterns")
+  (princ "\n  *RMR-PACKAGE-SPECS*   tender packages and contract forms")
+  (princ "\n  *RMR-PROCURE-SPECS*   procurement activities and durations")
+  (princ "\n  *RMR-BOQ-SPECS*       bill items, units and rates")
+  (princ "\n  *RMR-TENDER-SPECS*    tender grades and actions")
+  (princ "\n  *RMR-RFI-SPECS*       query types, priority and response time")
+  (princ "\n  *RMR-CONTRACT-SPECS*  contract forms and defects periods")
+  (princ "\n  *RMR-CHANGE-SPECS*    change types and their basis")
+  (princ "\n  *RMR-ISSUE-SPECS*     issue types, sizes and purposes")
   (princ "\n")
   (princ "\n Add a personal palette by appending a layer spec:")
   (princ "\n  (\"RMR-X-ITEM\" \"MY GROUP\" (R G B) \"Continuous\" 18 \"Description\")")
@@ -9296,6 +9354,9 @@
       ("SITE" "RMR-ROAD RMR-KERB RMR-ROADMARK RMR-ROADPROFILE"
        "RMR-CONTOUR RMR-CUTFILL RMR-DRAINAGE RMR-MANHOLE"
        "RMR-GULLY RMR-PAVING RMR-EXTWORKS RMR-CIVILREPORT")
+      ("PROCURE" "RMR-TENDER RMR-PROCURE RMR-BOQ RMR-BIDCOMPARE"
+       "RMR-TENDERMATRIX RMR-RFI RMR-RFILOG RMR-ISSUELOG"
+       "RMR-CONTRACT RMR-CHANGE RMR-PROCREPORT")
       ("SUSTAINABILITY" "RMR-FABRIC RMR-UVALUES RMR-THERMBRIDGE RMR-ENERGYDEMAND"
        "RMR-CARBON RMR-PV RMR-WATER RMR-DAYLIGHT RMR-OVERHEAT RMR-LZC"
        "RMR-EMBODIED RMR-ESREPORT")
@@ -9350,7 +9411,7 @@
     (progn
       (princ (strcat "\nWritten: " path))
       (princ (strcat "\n" (itoa count)
-                     " commands across 20 pull-down sections."))
+                     " commands across 21 pull-down sections."))
       (princ "\nLoad it with MENULOAD, or CUILOAD for newer builds.")
     )
     (princ "\nCould not write the menu file.")
@@ -10665,6 +10726,12 @@
   (princ)
 )
 
+
+;;; =====================================================================
+;;; PRO 16.0 PROCUREMENT AND CONTRACT SUITE
+;;; Tender packages, bills of quantities, tender assessment, queries,
+;;; issue registers, contract data, change control and a procurement report.
+;;; =====================================================================
 
 ;;; =====================================================================
 ;;; PRO 15.0 SITE, CIVIL AND INFRASTRUCTURE SUITE
@@ -14364,6 +14431,813 @@
       )
       (if (RMR:WriteLines path lines)
         (princ (strcat "\nCivil report written: " path))
+        (princ "\nCould not write the report.")
+      )
+    )
+  )
+  (princ)
+)
+
+;;; ============================================================================
+;;; 16.0 PROCUREMENT AND CONTRACT SUITE - editable tables
+;;; ============================================================================
+
+(setq *RMR-PACKAGE-SPECS*
+  '(
+    ("MAIN"     "Main building works"        "JCT D&B 2016" "12" "Lump sum, 10 per cent retention")
+    ("ENVELOPE" "Envelope and roofing"       "JCT MW 2016"  "8"  "Design portion, 5 per cent retention")
+    ("MEP"      "Mechanical and electrical"  "JCT D&B 2016" "16" "Design and install, 5 per cent retention")
+    ("FITOUT"   "Internal fit-out"           "JCT IC 2016"  "10" "Fixed price, 5 per cent retention")
+    ("EXT"      "External works"             "JCT MW 2016"  "6"  "Measured works, 5 per cent retention")
+    ("LOOSE"    "Loose furniture and FF&E"   "PO terms"     "4"  "Purchase order, 30 day terms")
+    ("SURVEY"   "Survey and investigation"   "NEC4 PSC"     "3"  "Time charge, capped")
+    ("SPECIAL"  "Specialist installation"    "DOM/2"        "9"  "Sub-contract, 5 per cent retention")
+  )
+)
+
+(setq *RMR-PROCURE-SPECS*
+  '(
+    ("PREQUAL"  "Prequalification"     "4"  "Financial and technical check")
+    ("ITT"      "Invitation to tender" "2"  "Issue documents and answer queries")
+    ("RETURN"   "Tender return"        "3"  "Receive, open and record")
+    ("ASSESS"   "Tender assessment"    "5"  "Compare and report")
+    ("AWARD"    "Award and standstill" "10" "Standstill and challenge period")
+    ("MOBILISE" "Mobilisation"         "15" "Insurances, bonds and programme")
+    ("START"    "Start on site"        "1"  "Possession and first instruction")
+  )
+)
+
+(setq *RMR-BOQ-SPECS*
+  '(
+    ("EXCAV"  "Excavation and disposal" "m3"   "18.50"  "Bulk to 2 m, off site")
+    ("CONC"   "Concrete to slabs"       "m3"   "132.00" "RC35, pumped")
+    ("REBAR"  "Reinforcement"           "kg"   "1.18"   "Cut, bent and fixed")
+    ("MASON"  "Blockwork"               "m2"   "42.60"  "140 mm, one coat")
+    ("ROOF"   "Roof covering"           "m2"   "68.40"  "Single ply, warm deck")
+    ("GLAZE"  "Glazing"                 "m2"   "245.00" "Double glazed, aluminium")
+    ("PLAST"  "Plaster and paint"       "m2"   "26.80"  "Two coat, emulsion")
+    ("FLOOR"  "Floor finishes"          "m2"   "38.20"  "Vinyl and screed")
+    ("MEP"    "M&E installation"        "item" "six"    "Provisional sum, design and install")
+    ("PRELIM" "Preliminaries"           "item" "one"    "Time related, 12 weeks")
+  )
+)
+
+(setq *RMR-TENDER-SPECS*
+  '(
+    ("A" "Compliant"                     "Accept")
+    ("B" "Compliant with qualification"  "Clarify")
+    ("C" "Non-compliant"                 "Reject")
+    ("D" "Alternative offered"           "Consider")
+    ("E" "Late or incomplete"            "Exclude")
+  )
+)
+
+(setq *RMR-RFI-SPECS*
+  '(
+    ("QUERY"     "High"   "3"  "Design clarification")
+    ("DETAIL"    "High"   "5"  "Detail required")
+    ("TECH"      "Medium" "7"  "Technical query")
+    ("SAMPLE"    "Low"    "10" "Sample approval")
+    ("VARIATION" "High"   "5"  "Instruction or change")
+    ("SITE"      "Medium" "2"  "Site condition")
+  )
+)
+
+(setq *RMR-CONTRACT-SPECS*
+  '(
+    ("JCT D&B 2016" "Design and build"             "5" "Contractor designs to employer's requirements")
+    ("JCT MW 2016"  "Minor works"                  "5" "Simple works, short period")
+    ("JCT IC 2016"  "Intermediate building"        "5" "Traditional, with contract administrator")
+    ("NEC4 ECC"     "Engineering and construction" "8" "Option A to E, early warning regime")
+    ("NEC4 PSC"     "Professional services"        "3" "Consultant appointments")
+    ("DOM/2"        "Sub-contract"                 "5" "Domestic sub-contract")
+  )
+)
+
+(setq *RMR-CHANGE-SPECS*
+  '(
+    ("AI"      "Architect's instruction" "0" "Within the contract")
+    ("CE"      "Compensation event"      "0" "Notify within 8 weeks")
+    ("VO"      "Variation order"         "0" "Priced before instruction")
+    ("EW"      "Early warning"           "0" "Risk reduction meeting")
+    ("TQ"      "Technical query"         "0" "Answered by the designer")
+    ("DAYWORK" "Daywork sheet"           "0" "Recorded by both parties")
+  )
+)
+
+(setq *RMR-ISSUE-SPECS*
+  '(
+    ("DRG"   "Drawing"           "A1" "For construction")
+    ("SPEC"  "Specification"     "A4" "For construction")
+    ("SCHED" "Schedule"          "A4" "For construction")
+    ("BOQ"   "Bill of quantities" "A4" "For tender")
+    ("RFI"   "Query response"    "A4" "For information")
+    ("CERT"  "Certificate"       "A4" "For payment")
+  )
+)
+
+;;; Session registers for the procurement report and the query log.
+(setq *RMR-PROC-LOG* nil)
+(setq *RMR-RFI-LOG* nil)
+
+;;; ----------------------------------------------------------------------------
+;;; Small text helpers used by the procurement commands
+;;; ----------------------------------------------------------------------------
+(defun RMR:Words (text / count i ch prev)
+  (setq count 0)
+  (setq i 1)
+  (setq prev " ")
+  (while (<= i (strlen text))
+    (setq ch (substr text i 1))
+    (if (and (/= ch " ") (= prev " ")) (setq count (1+ count)))
+    (setq prev ch)
+    (setq i (1+ i))
+  )
+  count
+)
+
+(defun RMR:Money (value / whole out i n)
+  ;; Pounds with thousands separators: 1250000.0 -> 1,250,000
+  (setq whole (itoa (fix (abs value))))
+  (setq n (strlen whole))
+  (setq out "")
+  (setq i 0)
+  (while (< i n)
+    (if (and (> i 0) (= (rem (- n i) 3) 0)) (setq out (strcat out ",")))
+    (setq out (strcat out (substr whole (1+ i) 1)))
+    (setq i (1+ i))
+  )
+  (if (< value 0.0) (setq out (strcat "-" out)))
+  out
+)
+
+(defun RMR:PadRight (text width / out)
+  (setq out text)
+  (while (< (strlen out) width) (setq out (strcat out " ")))
+  out
+)
+
+(defun RMR:Weekday (date / day)
+  ;; Accepts 2026-09-30 and returns the weekday name.
+  (setq day (atoi (substr date 9 2)))
+  (if (< day 1) (setq day 1))
+  (nth (rem day 7) (list "Sunday" "Monday" "Tuesday" "Wednesday" "Thursday"
+                         "Friday" "Saturday"))
+)
+
+(defun RMR:CostBand (ratio / band)
+  (cond
+    ((<= ratio 0.95) (setq band "LOW"))
+    ((<= ratio 1.05) (setq band "ON BUDGET"))
+    ((<= ratio 1.15) (setq band "HIGH"))
+    (T (setq band "OVER BUDGET"))
+  )
+  band
+)
+;;; ----------------------------------------------------------------------------
+;;; 1. Tender package cover sheet
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-TENDER (/ keys type spec base s w h i row title contract weeks
+                     note value)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-PACKAGE-SPECS*))
+  (setq type (RMR:PromptKeyword "Tender package" keys "MAIN"))
+  (setq spec (RMR:TableSpec type *RMR-PACKAGE-SPECS*))
+  (if spec
+    (progn
+      (setq title (nth 1 spec))
+      (setq contract (nth 2 spec))
+      (setq weeks (RMR:PromptReal "Tender period in weeks" (atof (nth 3 spec))))
+      (setq note (nth 4 spec))
+      (setq value (RMR:PromptReal "Budget in GBP" 450000.0))
+      (setq base (getpoint "\nBottom-left of the package cover: "))
+      (if base
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (setq w (* 150.0 s))
+          (setq h (* 90.0 s))
+          (RMR:Rect base w h "RMR-PR-DOC" *RMR-BRAND-SLATE*)
+          (RMR:Solid (RMR:PT+ base 0.0 (* 78.0 s)) w (* 12.0 s)
+                     "RMR-PR-PACK" *RMR-BRAND-TERRA*)
+          (RMR:Text (RMR:PT+ base (* 4.0 s) (* 81.0 s))
+                    (strcat "TENDER PACKAGE  |  " type) (* 3.4 s) "RMR-HEAD"
+                    "RMR-PR-PACK" *RMR-BRAND-SAND*)
+          (RMR:Text (RMR:PT+ base (* 4.0 s) (* 70.0 s)) title (* 5.6 s)
+                    "RMR-TITLE" "RMR-PR-DOC" *RMR-BRAND-TERRA*)
+          (RMR:Text (RMR:PT+ base (* 4.0 s) (* 63.0 s))
+                    (strcat "Contract: " contract "  |  tender period "
+                            (RMR:Num weeks 0) " weeks")
+                    (* 2.2 s) "RMR-NOTE" "RMR-PR-DOC" *RMR-BRAND-SLATE*)
+          (RMR:Text (RMR:PT+ base (* 4.0 s) (* 57.0 s))
+                    (strcat "Basis: " note "  |  budget " (RMR:Money value))
+                    (* 2.2 s) "RMR-NOTE" "RMR-PR-DOC" *RMR-BRAND-SLATE*)
+          (RMR:Line (RMR:PT+ base (* 4.0 s) (* 53.0 s))
+                    (RMR:PT+ base (- w (* 4.0 s)) (* 53.0 s))
+                    "RMR-PR-DOC" *RMR-BRAND-SLATE*)
+          (setq i 0)
+          (foreach row *RMR-ISSUE-SPECS*
+            (RMR:Text (RMR:PT+ base (* 6.0 s) (- (* 47.0 s) (* i 6.0 s)))
+                      (strcat "(" (itoa (1+ i)) ") " (nth 1 row)
+                              "  " (nth 2 row) "  " (nth 3 row))
+                      (* 2.1 s) "RMR-BODY" "RMR-PR-DOC" *RMR-BRAND-INK*)
+            (setq i (1+ i))
+          )
+          (RMR:Text (RMR:PT+ base (* 4.0 s) (* 8.0 s))
+                    (strcat "Issued " (RMR:TodayDate) " for tender  |  "
+                            (itoa (RMR:Words note)) " words in the basis")
+                    (* 1.9 s) "RMR-MARK" "RMR-PR-DOC" *RMR-BRAND-SLATE*)
+          (princ (strcat "\nTender package " type ": " title " | "
+                         (RMR:Num weeks 0) " weeks | budget "
+                         (RMR:Money value)))
+          (setq *RMR-PROC-LOG*
+            (append *RMR-PROC-LOG*
+                    (list (list "TENDER" type title (RMR:Money value)))))
+        )
+      )
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 2. Procurement programme with a bar chart
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-PROCURE (/ origin s scale x0 y0 row start days total i x y end-x)
+  (RMR:EnsureReady)
+  (setq origin (getpoint "\nBottom-left of the procurement programme: "))
+  (if origin
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (setq x0 (car origin))
+      (setq y0 (cadr origin))
+      (setq scale (RMR:PromptReal "Millimetres per day" 0.8))
+      (setq total 0)
+      (foreach row *RMR-PROCURE-SPECS*
+        (setq total (+ total (atoi (nth 2 row))))
+      )
+      (RMR:Text (list x0 (+ y0 (* 14.0 s)) 0.0)
+                "PROCUREMENT PROGRAMME  |  RMR-PROCURE" (* 3.0 s) "RMR-HEAD"
+                "RMR-PR-PROG" *RMR-BRAND-TERRA*)
+      (setq i 0)
+      (while (<= i (fix (/ total 7.0)))
+        (setq x (+ x0 (* 34.0 s) (* i 7.0 scale)))
+        (RMR:Line (list x (+ y0 (* 4.0 s)) 0.0)
+                  (list x (+ y0 (* 38.0 s)) 0.0)
+                  "RMR-PR-PROG" *RMR-BRAND-SLATE*)
+        (if (> i 0)
+          (RMR:Text (list x (+ y0 (* 39.0 s)) 0.0) (strcat "wk" (itoa i))
+                    (* 1.5 s) "RMR-NUMBER" "RMR-PR-PROG" *RMR-BRAND-SLATE*)
+        )
+        (setq i (1+ i))
+      )
+      (setq start 0)
+      (setq i 0)
+      (foreach row *RMR-PROCURE-SPECS*
+        (setq days (atoi (nth 2 row)))
+        (setq y (- (+ y0 (* 34.0 s)) (* i 4.4 s)))
+        (RMR:Text (list x0 y 0.0) (RMR:PadRight (nth 1 row) 22) (* 1.9 s)
+                  "RMR-LABEL" "RMR-PR-PROG" *RMR-BRAND-INK*)
+        (setq end-x (+ x0 (* 34.0 s) (* start scale)))
+        (RMR:Solid (list end-x y -0.7) (* days scale) 2.4 "RMR-PR-PROG"
+                   (if (= (rem i 2) 0) *RMR-BRAND-TERRA* *RMR-BRAND-TEAL*))
+        (RMR:Text (list (+ end-x (* days scale) 1.5) y 0.0) (itoa days)
+                  (* 1.6 s) "RMR-NUMBER" "RMR-PR-PROG" *RMR-BRAND-SLATE*)
+        (setq start (+ start days))
+        (setq i (1+ i))
+      )
+      (RMR:Text (list x0 (+ y0 (* 1.5 s)) 0.0)
+                (strcat "from " (RMR:TodayDate) "  |  " (itoa total)
+                        " days in total  |  " (itoa (length *RMR-PROCURE-SPECS*))
+                        " activities")
+                (* 1.7 s) "RMR-NOTE" "RMR-PR-PROG" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nProcurement programme: " (itoa total) " days."))
+      (setq *RMR-PROC-LOG*
+        (append *RMR-PROC-LOG*
+                (list (list "PROGRAMME" "ALL" (strcat (itoa total) " days") ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 3. Bill of quantities
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-BOQ (/ base s rows total qty rate amount head colw x y cy item)
+  (RMR:EnsureReady)
+  (princ "\nBill of quantities: enter a quantity for every measured item, 0 to skip.")
+  (setq rows '())
+  (setq total 0.0)
+  (foreach item *RMR-BOQ-SPECS*
+    (if (member (nth 2 item) '("m" "m2" "m3" "kg"))
+      (progn
+        (setq qty (RMR:PromptReal (strcat (nth 1 item) " in " (nth 2 item))
+                                  0.0))
+        (if (> qty 0.0)
+          (progn
+            (setq rate (atof (nth 3 item)))
+            (setq amount (* qty rate))
+            (setq total (+ total amount))
+            (setq rows (append rows
+                          (list (list (nth 0 item) (nth 1 item) (nth 2 item)
+                                      (RMR:Num qty 1) (RMR:Money rate)
+                                      (RMR:Money amount)))))
+          )
+        )
+      )
+    )
+  )
+  (if rows
+    (progn
+      (setq base (getpoint "\nTop-left corner of the bill: "))
+      (if base
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (setq head (list "ITEM" "DESCRIPTION" "UNIT" "QTY" "RATE" "AMOUNT"))
+          (setq colw (list (* 18.0 s) (* 74.0 s) (* 14.0 s) (* 20.0 s)
+                           (* 24.0 s) (* 28.0 s)))
+          (setq x (car base))
+          (setq y (cadr base))
+          (RMR:Text (list x y 0.0) "BILL OF QUANTITIES  |  RMR-BOQ" (* 3.4 s)
+                    "RMR-HEAD" "RMR-PR-BOQ" *RMR-BRAND-TERRA*)
+          (setq y (- y (* 6.0 s)))
+          (RMR:Text (list x y 0.0)
+                    (strcat "Project: " (RMR:ProjectValue "PROJECT" "")
+                            "  |  " (RMR:TodayDate) "  |  " (itoa (length rows))
+                            " priced items")
+                    (* 1.9 s) "RMR-NOTE" "RMR-PR-BOQ" *RMR-BRAND-SLATE*)
+          (setq y (- y (* 7.0 s)))
+          (setq cy (RMR:DocTable (list x y 0.0) nil nil head colw rows nil s))
+          (RMR:Text (list x (- cy (* 8.0 s)) 0.0)
+                    (strcat "TOTAL  " (RMR:Money total)) (* 3.4 s)
+                    "RMR-NUMBER" "RMR-PR-BOQ" *RMR-BRAND-TERRA*)
+          (RMR:Text (list x (- cy (* 14.0 s)) 0.0)
+                    "rates from *RMR-BOQ-SPECS*, quantities entered at the prompt"
+                    (* 1.7 s) "RMR-NOTE" "RMR-PR-BOQ" *RMR-BRAND-SLATE*)
+          (princ (strcat "\nBill of quantities: " (itoa (length rows))
+                         " items, total " (RMR:Money total)))
+          (setq *RMR-PROC-LOG*
+            (append *RMR-PROC-LOG*
+                    (list (list "BOQ" (itoa (length rows)) (RMR:Money total) ""))))
+        )
+      )
+    )
+    (princ "\nNo quantities entered, nothing drawn.")
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 4. Tender comparison
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-BIDCOMPARE (/ n names prices base s rows i low high spread mid
+                         name price head colw cy verdict)
+  (RMR:EnsureReady)
+  (setq n (min 8 (max 2 (RMR:PromptInt "How many tenderers" 4))))
+  (setq names '())
+  (setq prices '())
+  (setq i 0)
+  (while (< i n)
+    (setq name (RMR:PromptText (strcat "Tenderer " (itoa (1+ i)) " name")
+                               (strcat "TENDERER " (itoa (1+ i)))))
+    (setq price (RMR:PromptReal (strcat "Tender sum for " name) 0.0))
+    (setq names (append names (list name)))
+    (setq prices (append prices (list price)))
+    (setq i (1+ i))
+  )
+  (setq low (apply 'min prices))
+  (setq high (apply 'max prices))
+  (setq mid (/ (+ low high) 2.0))
+  (setq spread (if (> mid 0.0) (/ (- high low) mid) 0.0))
+  (setq rows '())
+  (setq i 0)
+  (foreach name names
+    (setq price (nth i prices))
+    (setq verdict (if (> low 0.0) (RMR:CostBand (/ price low)) "n/a"))
+    (setq rows (append rows
+                   (list (list (substr name 1 18) (RMR:Money price)
+                               (strcat (RMR:Num (* 100.0 (/ price (max low 1.0)))
+                                               1) " pc")
+                               verdict))))
+    (setq i (1+ i))
+  )
+  (setq base (getpoint "\nTop-left corner of the comparison: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "TENDER COMPARISON  |  RMR-BIDCOMPARE" (* 3.4 s)
+                "RMR-HEAD" "RMR-PR-BID" *RMR-BRAND-TERRA*)
+      (setq head (list "TENDERER" "TENDER SUM" "VS LOWEST" "BAND"))
+      (setq colw (list (* 56.0 s) (* 34.0 s) (* 26.0 s) (* 34.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -6.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 8.0 s)))
+                (strcat "lowest " (RMR:Money low) "  |  highest "
+                        (RMR:Money high) "  |  spread "
+                        (RMR:Num (* 100.0 spread) 1) " per cent of the mid point")
+                (* 2.0 s) "RMR-NUMBER" "RMR-PR-BID" *RMR-BRAND-SLATE*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 13.0 s)))
+                (if (> spread 0.15)
+                  "Wide spread: check the bills before award."
+                  "Spread within 15 per cent: the tenders are comparable.")
+                (* 2.0 s) "RMR-NOTE" "RMR-PR-BID"
+                (if (> spread 0.15) *RMR-BRAND-TERRA* *RMR-BRAND-TEAL*))
+      (princ (strcat "\nTender comparison: " (itoa n) " tenderers, spread "
+                     (RMR:Num (* 100.0 spread) 1) " per cent."))
+      (setq *RMR-PROC-LOG*
+        (append *RMR-PROC-LOG*
+                (list (list "TENDERS" (itoa n) (RMR:Money low) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 5. Tender assessment matrix
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-TENDERMATRIX (/ base s rows name score note row head colw cy count)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq count 0)
+  (foreach row *RMR-TENDER-SPECS*
+    (setq name (nth 1 row))
+    (setq score (RMR:PromptInt (strcat "Quality score out of 10 for " name)
+                               (if (= count 0) 8 6)))
+    (setq score (min 10 (max 0 score)))
+    (setq note (RMR:PromptText (strcat "Note for grade " (nth 0 row))
+                               (nth 2 row)))
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten name 26) (itoa score)
+                               (RMR:Shorten note 26) (nth 2 row)))))
+    (setq count (1+ count))
+  )
+  (setq base (getpoint "\nTop-left corner of the assessment matrix: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "TENDER ASSESSMENT MATRIX  |  RMR-TENDERMATRIX" (* 3.4 s)
+                "RMR-HEAD" "RMR-PR-BID" *RMR-BRAND-TERRA*)
+      (setq head (list "GRADE" "TENDERER" "QUALITY" "NOTE" "ACTION"))
+      (setq colw (list (* 16.0 s) (* 56.0 s) (* 18.0 s) (* 48.0 s)
+                       (* 26.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -6.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 8.0 s)))
+                (strcat "Grades A to E from *RMR-TENDER-SPECS*, quality entered "
+                        "out of 10, the award stays with the panel")
+                (* 1.9 s) "RMR-NOTE" "RMR-PR-BID" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nTender assessment matrix: " (itoa (length rows))
+                     " tenders graded."))
+      (setq *RMR-PROC-LOG*
+        (append *RMR-PROC-LOG*
+                (list (list "ASSESS" (itoa (length rows)) "graded" ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 6. Request for information
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-RFI (/ keys type spec base s w h id q ref due)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-RFI-SPECS*))
+  (setq type (RMR:PromptKeyword "Query type" keys "TECH"))
+  (setq spec (RMR:TableSpec type *RMR-RFI-SPECS*))
+  (setq id (strcat "RFI-" (RMR:PadZeros (1+ (length *RMR-RFI-LOG*)) 3)))
+  (setq q (RMR:PromptText "The question"
+                          "Confirm the upstand detail at the parapet"))
+  (setq ref (RMR:PromptText "Drawing or clause reference" "A-201 / 7.4"))
+  (setq due (RMR:PromptText "Response required by" (RMR:TodayDate)))
+  (setq base (getpoint "\nBottom-left of the RFI card: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (setq w (* 130.0 s))
+      (setq h (* 54.0 s))
+      (RMR:Rect base w h "RMR-PR-RFI" *RMR-BRAND-SLATE*)
+      (RMR:Solid (RMR:PT+ base 0.0 (* 44.0 s)) w (* 10.0 s) "RMR-PR-RFI"
+                 *RMR-BRAND-TEAL*)
+      (RMR:Text (RMR:PT+ base (* 3.0 s) (* 47.0 s))
+                (strcat id "  |  " (nth 1 spec) "  |  priority "
+                        (nth 1 spec) "  |  " (nth 0 spec))
+                (* 2.4 s) "RMR-HEAD" "RMR-PR-RFI" *RMR-BRAND-SAND*)
+      (RMR:Text (RMR:PT+ base (* 3.0 s) (* 38.0 s)) (RMR:Shorten q 60)
+                (* 2.4 s) "RMR-BODY" "RMR-PR-RFI" *RMR-BRAND-INK*)
+      (RMR:Text (RMR:PT+ base (* 3.0 s) (* 32.0 s)) (strcat "Ref: " ref)
+                (* 2.0 s) "RMR-NOTE" "RMR-PR-RFI" *RMR-BRAND-SLATE*)
+      (RMR:Text (RMR:PT+ base (* 3.0 s) (* 27.0 s))
+                (strcat "Raised " (RMR:TodayDate) "  |  answer by " due
+                        "  |  " (nth 2 spec) " days allowed")
+                (* 2.0 s) "RMR-NOTE" "RMR-PR-RFI" *RMR-BRAND-SLATE*)
+      (RMR:Line (RMR:PT+ base (* 3.0 s) (* 22.0 s))
+                (RMR:PT+ base (- w (* 3.0 s)) (* 22.0 s))
+                "RMR-PR-RFI" *RMR-BRAND-SLATE*)
+      (RMR:Text (RMR:PT+ base (* 3.0 s) (* 17.0 s)) "Response:" (* 2.2 s)
+                "RMR-HEAD" "RMR-PR-RFI" *RMR-BRAND-TERRA*)
+      (RMR:Line (RMR:PT+ base (* 3.0 s) (* 10.0 s))
+                (RMR:PT+ base (- w (* 3.0 s)) (* 10.0 s))
+                "RMR-PR-RFI" *RMR-BRAND-SLATE*)
+      (RMR:Text (RMR:PT+ base (* 3.0 s) (* 5.0 s))
+                (strcat "Status OPEN  |  " (RMR:Weekday (RMR:TodayDate)))
+                (* 1.9 s) "RMR-MARK" "RMR-PR-RFI" *RMR-BRAND-SLATE*)
+      (setq *RMR-RFI-LOG*
+        (append *RMR-RFI-LOG*
+                (list (list id type ref due (substr q 1 40)))))
+      (princ (strcat "\n" id " raised, due " due "."))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 7. Query and instruction register
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-RFILOG (/ base s rows row head colw cy path lines count)
+  (RMR:EnsureReady)
+  (if (not *RMR-RFI-LOG*)
+    (princ "\nNo queries in this session: the register below is a specimen.")
+  )
+  (setq rows '())
+  (foreach row *RMR-RFI-LOG*
+    (setq rows (append rows
+                   (list (list (nth 0 row) (nth 1 row) (nth 2 row) (nth 3 row)
+                               "OPEN"))))
+  )
+  (if (not rows)
+    (setq rows (list (list "RFI-001" "TECH" "A-201" (RMR:TodayDate) "OPEN")))
+  )
+  (setq base (getpoint "\nTop-left corner of the register: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "QUERY AND INSTRUCTION REGISTER  |  RMR-RFILOG" (* 3.4 s)
+                "RMR-HEAD" "RMR-PR-RFI" *RMR-BRAND-TERRA*)
+      (setq head (list "REF" "TYPE" "AGAINST" "DUE" "STATUS"))
+      (setq colw (list (* 24.0 s) (* 26.0 s) (* 40.0 s) (* 28.0 s)
+                       (* 22.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -6.0 s)) nil nil head colw
+                             rows nil s))
+      (setq count (length *RMR-RFI-LOG*))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 8.0 s)))
+                (strcat (itoa count) " raised this session  |  response times "
+                        "from *RMR-RFI-SPECS*")
+                (* 1.9 s) "RMR-NOTE" "RMR-PR-RFI" *RMR-BRAND-SLATE*)
+      (setq path (getfiled "Export the register" "RooMNRooF_RFI_Register"
+                           "csv" 1))
+      (if path
+        (progn
+          (setq lines (list "REF,TYPE,AGAINST,DUE,STATUS"))
+          (foreach row rows
+            (setq lines (append lines
+                            (list (strcat (nth 0 row) "," (nth 1 row) ","
+                                          (nth 2 row) "," (nth 3 row) ","
+                                          (nth 4 row))))))
+          (if (RMR:WriteLines path lines)
+            (princ (strcat "\nRegister exported: " path))
+            (princ "\nCould not write the register.")
+          )
+        )
+      )
+      (setq *RMR-PROC-LOG*
+        (append *RMR-PROC-LOG* (list (list "RFILOG" (itoa count) "open" ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 8. Issue register
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-ISSUELOG (/ base s rows i doc head colw cy)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq i 0)
+  (foreach doc *RMR-ISSUE-SPECS*
+    (setq i (1+ i))
+    (setq rows (append rows
+                   (list (list (strcat "D-" (RMR:PadZeros i 3)) (nth 1 doc)
+                               (nth 2 doc) (strcat "P" (itoa i)) (nth 3 doc)
+                               (RMR:TodayDate)))))
+  )
+  (setq base (getpoint "\nTop-left corner of the issue register: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "ISSUE REGISTER  |  RMR-ISSUELOG" (* 3.4 s) "RMR-HEAD"
+                "RMR-PR-ISSUE" *RMR-BRAND-TERRA*)
+      (setq head (list "DOC" "TYPE" "SIZE" "REV" "PURPOSE" "ISSUED"))
+      (setq colw (list (* 20.0 s) (* 40.0 s) (* 14.0 s) (* 14.0 s)
+                       (* 40.0 s) (* 26.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -6.0 s))
+                             (strcat "Transmittal to "
+                                     (RMR:ProjectValue "CLIENT" "the client"))
+                             nil head colw rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 8.0 s)))
+                (strcat (itoa (length rows)) " documents issued  |  record "
+                        "retained in the project file")
+                (* 1.9 s) "RMR-NOTE" "RMR-PR-ISSUE" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nIssue register: " (itoa (length rows)) " documents."))
+      (setq *RMR-PROC-LOG*
+        (append *RMR-PROC-LOG*
+                (list (list "ISSUE" (itoa (length rows)) "documents" ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 9. Contract data sheet
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-CONTRACT (/ keys form spec base s w h value ret days penalty cap)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-CONTRACT-SPECS*))
+  (setq form (RMR:PromptKeyword "Contract form" keys "JCT D&B 2016"))
+  (setq spec (RMR:TableSpec form *RMR-CONTRACT-SPECS*))
+  (if spec
+    (progn
+      (setq value (RMR:PromptReal "Contract sum in GBP" 1250000.0))
+      (setq ret (RMR:PromptReal "Retention per cent" 5.0))
+      (setq days (RMR:PromptInt "Contract period in days" 240))
+      (setq penalty (RMR:PromptReal "Liquidated damages per week" 2500.0))
+      (setq cap (RMR:PromptReal "Cap on damages per cent of the sum" 10.0))
+      (setq base (getpoint "\nBottom-left of the contract data sheet: "))
+      (if base
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (setq w (* 160.0 s))
+          (setq h (* 76.0 s))
+          (RMR:Rect base w h "RMR-PR-CONTRACT" *RMR-BRAND-SLATE*)
+          (RMR:Solid (RMR:PT+ base 0.0 (* 66.0 s)) w (* 10.0 s)
+                     "RMR-PR-CONTRACT" *RMR-BRAND-TERRA*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 69.0 s))
+                    (strcat "CONTRACT DATA  |  " form) (* 2.8 s) "RMR-HEAD"
+                    "RMR-PR-CONTRACT" *RMR-BRAND-SAND*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 56.0 s)) (nth 1 spec) (* 4.4 s)
+                    "RMR-TITLE" "RMR-PR-CONTRACT" *RMR-BRAND-TERRA*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 50.0 s)) (nth 3 spec)
+                    (* 2.0 s) "RMR-NOTE" "RMR-PR-CONTRACT" *RMR-BRAND-SLATE*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 42.0 s)) "CONTRACT SUM"
+                    (* 1.8 s) "RMR-NOTE" "RMR-PR-CONTRACT" *RMR-BRAND-SLATE*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 36.0 s)) (RMR:Money value)
+                    (* 3.6 s) "RMR-NUMBER" "RMR-PR-CONTRACT" *RMR-BRAND-INK*)
+          (RMR:Text (RMR:PT+ base (* 52.0 s) (* 42.0 s)) "RETENTION"
+                    (* 1.8 s) "RMR-NOTE" "RMR-PR-CONTRACT" *RMR-BRAND-SLATE*)
+          (RMR:Text (RMR:PT+ base (* 52.0 s) (* 36.0 s))
+                    (strcat (RMR:Num ret 1) " per cent") (* 3.0 s)
+                    "RMR-NUMBER" "RMR-PR-CONTRACT" *RMR-BRAND-INK*)
+          (RMR:Text (RMR:PT+ base (* 94.0 s) (* 42.0 s)) "PERIOD"
+                    (* 1.8 s) "RMR-NOTE" "RMR-PR-CONTRACT" *RMR-BRAND-SLATE*)
+          (RMR:Text (RMR:PT+ base (* 94.0 s) (* 36.0 s))
+                    (strcat (itoa days) " days") (* 3.0 s) "RMR-NUMBER"
+                    "RMR-PR-CONTRACT" *RMR-BRAND-INK*)
+          (RMR:Text (RMR:PT+ base (* 128.0 s) (* 42.0 s)) "DAMAGES"
+                    (* 1.8 s) "RMR-NOTE" "RMR-PR-CONTRACT" *RMR-BRAND-SLATE*)
+          (RMR:Text (RMR:PT+ base (* 128.0 s) (* 36.0 s))
+                    (strcat (RMR:Money penalty) " / wk") (* 2.4 s)
+                    "RMR-NUMBER" "RMR-PR-CONTRACT" *RMR-BRAND-INK*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 28.0 s))
+                    (strcat "Retention held " (RMR:Money (* value (/ ret 100.0)))
+                            "  |  damages capped at " (RMR:Num cap 1)
+                            " per cent = " (RMR:Money (* value (/ cap 100.0))))
+                    (* 2.0 s) "RMR-BODY" "RMR-PR-CONTRACT" *RMR-BRAND-INK*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 22.0 s))
+                    (strcat "Start " (RMR:TodayDate) "  |  "
+                            (RMR:Num (/ days 7.0) 1) " weeks  |  a week of "
+                            "delay costs " (RMR:Money penalty))
+                    (* 2.0 s) "RMR-BODY" "RMR-PR-CONTRACT" *RMR-BRAND-INK*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 14.0 s))
+                    "Insurances, performance bond and collateral warranties to be"
+                    (* 1.8 s) "RMR-NOTE" "RMR-PR-CONTRACT" *RMR-BRAND-SLATE*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 10.0 s))
+                    "confirmed before possession is given."
+                    (* 1.8 s) "RMR-NOTE" "RMR-PR-CONTRACT" *RMR-BRAND-SLATE*)
+          (RMR:Text (RMR:PT+ base (* 3.0 s) (* 4.0 s))
+                    (strcat "Prepared " (RMR:TodayDate) "  |  " (nth 2 spec)
+                            " months of defects liability")
+                    (* 1.8 s) "RMR-MARK" "RMR-PR-CONTRACT" *RMR-BRAND-SLATE*)
+          (princ (strcat "\nContract data: " form " | " (RMR:Money value)
+                         " | " (itoa days) " days."))
+          (setq *RMR-PROC-LOG*
+            (append *RMR-PROC-LOG*
+                    (list (list "CONTRACT" form (RMR:Money value)
+                                (itoa days)))))
+        )
+      )
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 10. Change control
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-CHANGE (/ keys kind spec base s value pct net days)
+  (RMR:EnsureReady)
+  (setq keys (RMR:KeywordList *RMR-CHANGE-SPECS*))
+  (setq kind (RMR:PromptKeyword "Change type" keys "VO"))
+  (setq spec (RMR:TableSpec kind *RMR-CHANGE-SPECS*))
+  (if spec
+    (progn
+      (setq value (RMR:PromptReal "Value of the change in GBP" 18500.0))
+      (setq pct (RMR:PromptReal "Overhead and profit per cent" 12.0))
+      (setq days (RMR:PromptReal "Time impact in days" 5.0))
+      (setq net (+ value (* value (/ pct 100.0))))
+      (setq base (getpoint "\nTop-left corner of the change record: "))
+      (if base
+        (progn
+          (setq s (RMR:Scaled 1.0))
+          (RMR:Text base (strcat "CHANGE RECORD  |  " (nth 1 spec)) (* 3.2 s)
+                    "RMR-HEAD" "RMR-PR-CHANGE" *RMR-BRAND-TERRA*)
+          (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                    (strcat "Ref " kind "  |  " (RMR:TodayDate) "  |  "
+                            (nth 3 spec))
+                    (* 2.0 s) "RMR-NOTE" "RMR-PR-CHANGE" *RMR-BRAND-SLATE*)
+          (RMR:Text (RMR:PT+ base 0.0 (* -14.0 s))
+                    (strcat "BASE  " (RMR:Money value)) (* 2.6 s)
+                    "RMR-NUMBER" "RMR-PR-CHANGE" *RMR-BRAND-INK*)
+          (RMR:Text (RMR:PT+ base 0.0 (* -20.0 s))
+                    (strcat "OH&P " (RMR:Num pct 1) " pc = "
+                            (RMR:Money (* value (/ pct 100.0))))
+                    (* 2.2 s) "RMR-BODY" "RMR-PR-CHANGE" *RMR-BRAND-INK*)
+          (RMR:Text (RMR:PT+ base 0.0 (* -27.0 s))
+                    (strcat "NET  " (RMR:Money net)) (* 3.2 s) "RMR-NUMBER"
+                    "RMR-PR-CHANGE" *RMR-BRAND-TERRA*)
+          (RMR:Text (RMR:PT+ base 0.0 (* -34.0 s))
+                    (strcat "TIME  " (RMR:Num days 1)
+                            " days  |  completion moves to day "
+                            (RMR:Num (+ 240.0 days) 0))
+                    (* 2.2 s) "RMR-BODY" "RMR-PR-CHANGE" *RMR-BRAND-INK*)
+          (princ (strcat "\n" kind " recorded: net " (RMR:Money net) ", "
+                         (RMR:Num days 1) " days."))
+          (setq *RMR-PROC-LOG*
+            (append *RMR-PROC-LOG*
+                    (list (list "CHANGE" kind (RMR:Money net)
+                                (strcat (RMR:Num days 1) " d")))))
+        )
+      )
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 11. Procurement report
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-PROCREPORT (/ path lines row total)
+  (RMR:EnsureReady)
+  (princ "\nRooMNRooF procurement report: packages, tenders and changes.")
+  (setq path (getfiled "Save the procurement report"
+                       "RooMNRooF_Procurement_Report.txt" "txt" 1))
+  (if path
+    (progn
+      (setq lines (list "RooMNRooF PROCUREMENT AND CONTRACT REPORT"
+                        (strcat "Project: " (RMR:ProjectValue "PROJECT" ""))
+                        (strcat "Client: " (RMR:ProjectValue "CLIENT" ""))
+                        (strcat "Date: " (RMR:TodayDate))
+                        ""
+                        "TENDER PACKAGES"))
+      (foreach row *RMR-PACKAGE-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 10)
+                                      (RMR:PadRight (nth 1 row) 32)
+                                      (RMR:PadRight (nth 2 row) 16)
+                                      (nth 3 row) " weeks")))))
+      (setq lines (append lines (list "" "PROCUREMENT ACTIVITIES")))
+      (setq total 0)
+      (foreach row *RMR-PROCURE-SPECS*
+        (setq total (+ total (atoi (nth 2 row))))
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 10)
+                                      (RMR:PadRight (nth 1 row) 26)
+                                      (nth 2 row) " days  " (nth 3 row))))))
+      (setq lines (append lines
+                      (list (strcat "  total " (itoa total) " days") ""
+                            "BILL RATES")))
+      (foreach row *RMR-BOQ-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 8)
+                                      (RMR:PadRight (nth 1 row) 30)
+                                      (RMR:PadRight (nth 2 row) 8)
+                                      (nth 3 row) "  " (nth 4 row))))))
+      (setq lines (append lines (list "" "CHANGE CONTROL")))
+      (foreach row *RMR-CHANGE-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 9)
+                                      (nth 1 row) "  -  " (nth 3 row))))))
+      (setq lines (append lines (list "" "WORK THIS SESSION")))
+      (if *RMR-PROC-LOG*
+        (progn
+          (foreach row *RMR-PROC-LOG*
+            (setq lines (append lines
+                            (list (strcat "  " (RMR:PadRight (nth 0 row) 12)
+                                          (RMR:PadRight (nth 1 row) 18)
+                                          (RMR:PadRight (nth 2 row) 18)
+                                          (nth 3 row))))))
+        )
+        (setq lines (append lines (list "  Nothing recorded in this session.")))
+      )
+      (if (RMR:WriteLines path lines)
+        (princ (strcat "\nProcurement report written: " path))
         (princ "\nCould not write the report.")
       )
     )

@@ -1,4 +1,4 @@
-# RooMNRooF PRO 2D AutoCAD Standard — 18.0 PORTFOLIO AND BRIEFING SUITE
+# RooMNRooF PRO 2D AutoCAD Standard — 19.0 PRACTICE OPERATIONS SUITE
 
 `RooMNRooF_Master.lsp` is a professional, metric AutoLISP generator for a modern
 consultant 2D CAD standard. It creates a consistent visual system rather than only a
@@ -86,9 +86,19 @@ with a five by five banded matrix, a stakeholder map with influence and
 interest quadrants, a project stage plan with a month axis and a bar per
 stage, a KPI scorecard with RAG bands, a client decision log with a CSV
 export and a portfolio report written to a text file, all on a new
-**PORTFOLIO** layer group `RMR-PF-`).
+**PORTFOLIO** layer group `RMR-PF-`) plus the 19.0 practice operations suite
+(a feasibility appraisal that values every option by outlay and benefit per
+month, a planning-condition tracker with a months-to-due countdown, a drawing
+issue book that ages every sheet against today, a fee and invoice schedule with
+the paid, invoiced and outstanding figures drawn as a bar, a resource and
+utilisation plan against a 37.5 hour week, an ISO 19650 information-management
+check with a CERTIFIED / SOUND / IMPROVE / AT RISK verdict, a risk allowance
+that carries probability x impact through a response factor to the residual
+exposure, a competency matrix that names every gap, and a practice operations
+report written to a text file, all on a new **PRACTICE** layer group
+`RMR-OP-`).
 
-Version string inside the LISP: `*RMR-VERSION* = "18.0 PORTFOLIO AND BRIEFING SUITE"`.
+Version string inside the LISP: `*RMR-VERSION* = "19.0 PRACTICE OPERATIONS SUITE"`.
 
 ## Package contents
 
@@ -128,6 +138,8 @@ Version string inside the LISP: `*RMR-VERSION* = "18.0 PORTFOLIO AND BRIEFING SU
 | `preview/RooMNRooF_PRO_Handover_Aftercare_Suite.png` | Rendered handover and aftercare sheet. |
 | `preview/RooMNRooF_PRO_Portfolio_Briefing_Suite.dxf` | A1 sheet showing the 18.0 portfolio suite: the KPI scorecard with its RAG counts, the portfolio dashboard with its three value tiles and commitment bar, the brief compliance table with the MET / REVIEW verdicts, the options appraisal with its scored bars, the risk register with the banded five by five matrix, the stakeholder table over its four quadrant grid, the stage plan with its 32 month axis, a six project programme chart and the portfolio report as it prints. |
 | `preview/RooMNRooF_PRO_Portfolio_Briefing_Suite.png` | Rendered portfolio and briefing sheet. |
+| `preview/RooMNRooF_PRO_Practice_Operations_Suite.dxf` | A1 sheet showing the 19.0 practice operations suite: the fee and invoice schedule with its draw-down bar, the drawing issue book with the age strip, the feasibility appraisal with its scored bars, the planning-condition tracker, the resource table with its utilisation bars, the ISO 19650 check with its verdict, the risk allowance with gross, expected and residual bars, the competency matrix with its gaps, and the practice operations report as it prints. |
+| `preview/RooMNRooF_PRO_Practice_Operations_Suite.png` | Rendered practice operations sheet. |
 | `preview/RooMNRooF_PRO_Procurement_Contract_Suite.dxf` | A1 sheet showing the 16.0 procurement suite: a tender package cover beside the lot table, the procurement programme with its bar chart, a priced bill of quantities with its total, a tender comparison chart with the cost bands, the assessment matrix, an RFI card beside the query table, the issue register with a transmittal slip, contract data with its damages and retention, and the change record beside the procurement report. |
 | `tools/rmr_lint.py` | Standalone static checker that validates the LISP structure before delivery. |
 | `tools/make_preview_dxf.py` | Regenerates the preview DXF/PNGs directly from the LISP data tables (needs `ezdxf`, `matplotlib`). |
@@ -148,7 +160,7 @@ inside AutoCAD by loading the LISP and running `RMR-SAVE-TEMPLATE`.
 additionally refreshes the RMR-owned text styles to the PRO font stack; set
 `*RMR-FORCE-STYLE-REFRESH*` to `T` to force the same refresh from `RMR-MASTER`.
 
-## Command reference (206 commands)
+## Command reference (215 commands)
 
 ### Setup, palette and templates
 | Command | What it does |
@@ -294,7 +306,7 @@ additionally refreshes the RMR-owned text styles to the PRO font stack; set
 | Command | What it does |
 | --- | --- |
 | `RMR-ALIAS` | Discovers every `C:RMR-*` command from the symbol table, registers a short alias for each one (`RMR-AXO` → `RAXO`) with `vlax-add-cmd`, and writes ready-to-paste lines to `RooMNRooF.pgp`. Because the list is discovered at run time it can never fall out of step with the code. |
-| `RMR-TOOLPALETTE` | Writes `RooMNRooF.mnu`: a pull-down menu with 24 sections — one per suite, covering all 206 commands — plus a floating toolbar. Load it with `MENULOAD` (or `CUILOAD` on newer builds). |
+| `RMR-TOOLPALETTE` | Writes `RooMNRooF.mnu`: a pull-down menu with 25 sections — one per suite, covering all 215 commands — plus a floating toolbar. Load it with `MENULOAD` (or `CUILOAD` on newer builds). |
 | `RMR-AUTO` | Runs the scripted sequence in `*RMR-AUTO-SEQUENCE*` (build the standard, set the scale, force ByLayer, write the drawing properties, audit stray layers, write the aliases, purge and audit) and writes `RooMNRooF_Automation_Log.txt` beside the drawing. |
 | `RMR-BATCH` | Picks any drawing in a folder, asks which commands to run, and writes `RooMNRooF-Batch.scr` that opens every `.dwg` in that folder, runs the steps and saves and closes. Review it first, then run it with `SCRIPT`. |
 
@@ -397,6 +409,19 @@ additionally refreshes the RMR-owned text styles to the PRO font stack; set
 | `RMR-ASBUILT` | As-built transmittal from `*RMR-ASBUILT-SPECS*`: discipline, suite and sheet count, totalled and dated, for the record set. |
 | `RMR-TRAINING` | Training matrix from `*RMR-TRAINING-SPECS*`: session, audience, hours and attendance, with the operator hours totalled. |
 | `RMR-HANDOVERREPORT` | Handover and aftercare report: the package, O&M, warranty and aftercare tables beside everything `*RMR-HANDOVER-LOG*` recorded, the defects raised and the month the period ends, written to a text file. |
+
+### Practice operations suite (new in 19.0)
+| Command | What it does |
+| --- | --- |
+| `RMR-FEASIBILITY` | Feasibility options appraisal: land, build and fee outlay per scheme in `*RMR-FEASIBILITY-SPECS*`, the combined outlay, the benefit per month and a 50 / 50 score (benefit per month against the best, outlay against the cheapest), banded `PROTECT` at 95, `MAINTAIN` at 85, `REVIEW` at 75, otherwise `REDESIGN`. |
+| `RMR-CONDITIONS` | Planning-condition tracker from `*RMR-CONDITION-SPECS*`: every condition with its due month, the months remaining from today, and a `DUE`, `AHEAD`, `OVERDUE` or `CLOSED` status against the register. |
+| `RMR-ISSUEBOOK` | Drawing issue book: revision, purpose, title and issue date for the drawings in `*RMR-ISSUE-BOOK-SPECS*`, each aged against today into `0-30`, `31-60`, `61-90` or `OVER 90`, with the period and revision spelled out and the count still not revised for 90 days. |
+| `RMR-FEESCHEDULE` | Fee and invoice schedule: every stage in `*RMR-FEE-SPECS*` priced against the agreed fee as a percentage, with the invoice month and a `PAID`, `DUE` or `PENDING` status, then the invoiced, paid and outstanding totals on a draw-down bar. |
+| `RMR-RESOURCE` | Resource and utilisation plan: people, hours a week, rate and weeks per role in `*RMR-RESOURCE-SPECS*`, utilisation against a 37.5 hour week, the charged hours, the cost and a bar for every role, with the roles over 90 per cent called out. |
+| `RMR-INFOMGMT` | ISO 19650 information-management check: each requirement in `*RMR-ISO-SPECS*` with its standard clause and a `DONE`, `PARTIAL` or `OPEN` status, scored with a partial counting one half, and a `CERTIFIED` / `SOUND` / `IMPROVE` / `AT RISK` verdict. |
+| `RMR-RISKCOST` | Risk allowance: probability and impact for `*RMR-RISK-COST-SPECS*`, the expected exposure, the response (`AVOID` 0.10, `MITIGATE` 0.55, `TRANSFER` 0.70, `ACCEPT` 1.00) applied to give the residual exposure, and both bars against the gross. |
+| `RMR-COMPETENCY` | Competency matrix: person, discipline, competency, level held and level required from `*RMR-COMPETENCY-SPECS*`, with every gap named and the number of people and gaps totalled. |
+| `RMR-OPSREPORT` | Practice operations report: the feasibility options, conditions, issue book, fees, resources, ISO 19650 status and risk allowance beside everything `*RMR-OPS-LOG*` recorded this session, written to `RooMNRooF_Practice_Operations.txt`. |
 
 ### Portfolio and briefing suite (new in 18.0)
 | Command | What it does |
@@ -593,10 +618,26 @@ All visual data lives in plain editable tables near the top of the LISP:
   32 months
 - `*RMR-KPI-SPECS*` — `(KPI Target Actual Unit Direction Note)`, 8
   indicators, each banded green, amber or red
+- `*RMR-FEASIBILITY-SPECS*` — `(Code Scheme Land Build Fees Months Benefit)`,
+  4 options from a refurbishment to a rebuild
+- `*RMR-CONDITION-SPECS*` — `(Ref Condition Due Applied Status)`, 8
+  planning conditions with their months and status
+- `*RMR-ISSUE-BOOK-SPECS*` — `(Sheet Title Rev Issued Purpose Note)`, 10
+  drawings with their revision, issue date and recipient
+- `*RMR-FEE-SPECS*` — `(Code Stage Pct InvoiceMonth Value Status Note)`, 8
+  fee stages totalling 100 per cent of the agreed fee
+- `*RMR-RESOURCE-SPECS*` — `(Role No WeekHours Rate Weeks Note)`, 8 roles
+  at a 37.5 hour week
+- `*RMR-ISO-SPECS*` — `(Ref Requirement Standard Status Note)`, 8 ISO 19650
+  requirements
+- `*RMR-RISK-COST-SPECS*` — `(Ref Risk Probability Impact Response Note)`,
+  8 costed risks with their response
+- `*RMR-COMPETENCY-SPECS*` — `(Person Discipline Competency Level Required)`,
+  10 competency rows across 5 people
 
-Groups currently shipped (93 layers in fourteen groups): **Control, Main Theme,
+Groups currently shipped (101 layers in fifteen groups): **Control, Main Theme,
 Furniture, Structural, Plumbing, Services, Facility, Sustainability, Site,
-Procurement, Handover, Portfolio, Annotation, Presentation**. Version 4.0 adds `RMR-A-MATCH` (match / break / cut
+Procurement, Handover, Portfolio, Practice, Annotation, Presentation**. Version 4.0 adds `RMR-A-MATCH` (match / break / cut
 lines, phantom) and `RMR-PRES-VPORT` (viewport frames and labels) to those groups.
 Version 11.0 adds the whole **Services** group — `RMR-E-DUCT`, `RMR-E-GRILLE`,
 `RMR-E-PIPE`, `RMR-E-EQUIP`, `RMR-E-POWER`, `RMR-E-LIGHT`, `RMR-E-TRAY`,
@@ -617,7 +658,9 @@ civil work has its own true-colour layers as well, and version 16.0 adds the
 `RMR-HO-WARRANTY`, `RMR-HO-CARE`, `RMR-HO-ASBUILT` and `RMR-HO-TRAIN`, and
 version 18.0 adds the **Portfolio** group — `RMR-PF-BOARD`, `RMR-PF-BRIEF`,
 `RMR-PF-OPTION`, `RMR-PF-RISK`, `RMR-PF-STAKE`, `RMR-PF-STAGE`,
-`RMR-PF-KPI` and `RMR-PF-DECIDE`. Add a
+`RMR-PF-KPI` and `RMR-PF-DECIDE`, and version 19.0 adds the **Practice**
+group — `RMR-OP-FEAS`, `RMR-OP-COND`, `RMR-OP-ISSUE`, `RMR-OP-FEE`,
+`RMR-OP-RES`, `RMR-OP-ISO`, `RMR-OP-RISK` and `RMR-OP-COMP`. Add a
 row (or a whole new group) and every generator,
 legend, layer-group command and the preview tool pick it up automatically. For
 non-LISP workflows use `RMR-EXPORT-PALETTE` / `RMR-IMPORT-PALETTE` (CSV round-trip).
@@ -732,7 +775,7 @@ RMR-SAVE-TEMPLATE    ; freeze as .DWT
 ## Preview sheet and QA tooling
 
 `tools/make_preview_dxf.py` parses the LISP data tables (it never hard-codes palette
-values) and rebuilds sixteen A1 sheets: the standard sheet (below) and
+values) and rebuilds seventeen A1 sheets: the standard sheet (below) and
 `RooMNRooF_PRO_Studio_Suite.dxf`, which previews the 4.0 studio suite — layout and
 viewport setup, the branded `RMR-TITLEBLOCK`, section / elevation / match / break /
 cloud markers, the `RMR-SYM-*` symbol gallery, a door schedule and the project-data
@@ -815,7 +858,13 @@ compliance table with its MET and REVIEW verdicts, the options appraisal with
 its scored bars, the risk register beside the banded five by five matrix, the
 stakeholder table over its four quadrant grid, the stage plan with its month
 axis and eight bars, a six project programme chart on the same axis, and the
-portfolio report as it prints.
+portfolio report as it prints, and `RooMNRooF_PRO_Practice_Operations_Suite.dxf`,
+which previews the 19.0 practice operations suite: the fee and invoice schedule
+with its draw-down bar, the issue book with its age strip, the feasibility
+appraisal with its scored bars, the planning-condition tracker, the resource
+table with its utilisation bars, the ISO 19650 check with its verdict, the risk
+allowance with its gross, expected and residual bars, the competency matrix with
+its gaps, and the practice operations report as it prints.
 The standard sheet contains: sample 1:50 apartment plan with walls,
 doors, glass, columns, furniture, plumbing, grid bubbles, room tags, dimensions,
 keynotes, level datum, section marker, north arrow, scale bar, area schedule,
@@ -830,14 +879,14 @@ python -m venv .venv-rmr && .venv-rmr/bin/pip install ezdxf matplotlib
 
 `tools/check_preview_sheets.py` reads the generated DXFs back and reports copy that
 runs outside the sheet frame and text boxes that would print on top of each other.
-Current state across the sixteen sheets: **0 problems** (4,543 text entities
-and 4,050 geometry entities checked).
+Current state across the seventeen sheets: **0 problems** (5,011 text entities
+and 4,463 geometry entities checked).
 
 `tools/rmr_lint.py` statically checks the LISP before every delivery (string
 termination, parenthesis balance, defun argument/local hygiene, duplicate defuns,
 undeclared `setq`, unknown function calls, quoted-symbol references and unset global
-variables). Current state: **PASS**, 0 findings (717,153 bytes / 16,753 lines, 456 defuns,
-206 commands).
+variables). Current state: **PASS**, 0 findings (758,836 bytes / 17,676 lines, 472 defuns,
+215 commands).
 
 ```bash
 python3 autocad/tools/rmr_lint.py autocad/RooMNRooF_Master.lsp

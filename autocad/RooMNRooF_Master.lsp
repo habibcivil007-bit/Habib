@@ -310,6 +310,30 @@
 ;;;   RMR-CHANGE      Change control record with time impact
 ;;;   RMR-PROCREPORT  Procurement report for the session
 ;;;
+(defun RMR:IssueStatus (rev due / letter number age late)
+  ;; Revision letter, period, days since the issue and a C/D marker past 90.
+  (setq letter (strcase (substr rev 1 1)))
+  (setq number (atoi (substr rev 2)))
+  (setq age (RMR:DaysBetween due (RMR:TodayDate)))
+  (setq late (if (> age 90) "LATE" "CURRENT"))
+  (if (and (>= number 1) (member letter '("P" "C" "W")))
+    (strcat (if (= letter "C") "CONSTRUCTION" (if (= letter "W") "WIP" "PRELIM"))
+            " " (itoa number) "  |  " (itoa age) " d  |  " late)
+    (strcat rev "  |  " (itoa age) " d  |  " late)
+  )
+)
+
+;;; Practice operations commands
+;;;   RMR-FEASIBILITY Feasibility appraisal scored on net benefit per month
+;;;   RMR-CONDITIONS  Planning condition tracker with due months
+;;;   RMR-ISSUEBOOK   Drawing issue book with revision ages
+;;;   RMR-FEESCHEDULE Fee and invoice schedule by stage
+;;;   RMR-RESOURCE    Resource plan with utilisation and cost
+;;;   RMR-INFOMGMT    ISO 19650 information management check
+;;;   RMR-RISKCOST    Risk allowance, expected and residual
+;;;   RMR-COMPETENCY  Competency matrix and training gaps
+;;;   RMR-OPSREPORT   Practice operations report
+;;;
 ;;; Portfolio and briefing commands
 ;;;   RMR-PORTFOLIO   Portfolio dashboard with value and committed tiles
 ;;;   RMR-BRIEFCHECK  Brief compliance check with MET and REVIEW verdicts
@@ -489,7 +513,17 @@
    ("RMR-PF-KPI"     "PORTFOLIO"  ( 86 104 116) "Continuous" 18 "KPI scorecard and RAG bands")
    ("RMR-PF-DECIDE"  "PORTFOLIO"  ( 31  82 129) "Continuous" 18 "Client decision log and its export")
 
-   ;; 13. Presentation / plotting
+   ;; 13. Practice operations
+   ("RMR-OP-FEAS"   "PRACTICE"   (198  93  72) "Continuous" 30 "Feasibility press: schemes, land and build")
+   ("RMR-OP-COND"   "PRACTICE"   (214 163  76) "Continuous" 25 "Planning conditions and consents")
+   ("RMR-OP-ISSUE"  "PRACTICE"   ( 57 137 130) "Continuous" 25 "Drawing issue book and revision ages")
+   ("RMR-OP-FEE"    "PRACTICE"   ( 31  82 129) "Continuous" 30 "Fee stages, invoices and status")
+   ("RMR-OP-RES"    "PRACTICE"   (150 132 190) "Continuous" 18 "Resource plan, hours and utilisation")
+   ("RMR-OP-ISO"    "PRACTICE"   ( 47 116 181) "Continuous" 18 "ISO 19650 information requirements")
+   ("RMR-OP-RISK"   "PRACTICE"   (198  93  72) "DASHED"     18 "Risk allowance, expected and residual")
+   ("RMR-OP-COMP"   "PRACTICE"   (145 155 160) "Continuous" 13 "Competency matrix and training gaps")
+
+   ;; 14. Presentation / plotting
    ("RMR-PRES-TITLE" "PRESENTATION" (198  93  72) "Continuous" 25 "Title block and brand")
    ("RMR-PRES-KEY"   "PRESENTATION" (214 163  76) "Continuous" 18 "Keynotes and numbered tags")
    ("RMR-PRES-NORTH" "PRESENTATION" ( 57 137 130) "Continuous" 18 "North arrows and orientation")
@@ -547,7 +581,7 @@
 ;;; -----------------------------------------------------------------------------
 
 ;;; Suite version, printed by RMR-PALETTE and at load time.
-(setq *RMR-VERSION* "18.0 PORTFOLIO AND BRIEFING SUITE")
+(setq *RMR-VERSION* "19.0 PRACTICE OPERATIONS SUITE")
 
 ;;; Annotation scale factor applied to every PRO symbol command.
 ;;; RMR-SCALE updates it. 1.0 means the drawing is annotated at 1:100 size.
@@ -733,6 +767,7 @@
     ((= (strcase group) "PROCUREMENT") "RMR-PR-")
     ((= (strcase group) "HANDOVER") "RMR-HO-")
     ((= (strcase group) "PORTFOLIO") "RMR-PF-")
+    ((= (strcase group) "PRACTICE") "RMR-OP-")
     ((= (strcase group) "CONTROL") "RMR-00-")
     (T "RMR-")
   )
@@ -1376,6 +1411,8 @@
     ((= (strcase keyword) "HO") "HANDOVER")
     ((= (strcase keyword) "PORTFOLIO") "PORTFOLIO")
     ((= (strcase keyword) "PF") "PORTFOLIO")
+    ((= (strcase keyword) "PRACTICE") "PRACTICE")
+    ((= (strcase keyword) "OP") "PRACTICE")
     ((= (strcase keyword) "ANNOTATION") "ANNOTATION")
     ((= (strcase keyword) "PRESENTATION") "PRESENTATION")
     ((= (strcase keyword) "CONTROL") "CONTROL")
@@ -1384,7 +1421,7 @@
 )
 
 (defun RMR:GroupKeywords ()
-  "Main Furniture Structural Plumbing MEP Facility Sustainability Site Procurement Handover Portfolio Annotation Presentation Control"
+  "Main Furniture Structural Plumbing MEP Facility Sustainability Site Procurement Handover Portfolio Practice Annotation Presentation Control"
 )
 
 (defun RMR:DocSafe (/ acad doc)
@@ -1819,6 +1856,9 @@
   (princ "\nPortfolio: RMR-PORTFOLIO, RMR-BRIEFCHECK, RMR-OPTIONS, RMR-RISKREG")
   (princ "\nPortfolio: RMR-STAKE, RMR-STAGEPLAN, RMR-KPISCORECARD, RMR-DECISIONLOG")
   (princ "\nPortfolio: RMR-PORTREPORT")
+  (princ "\nPractice: RMR-FEASIBILITY, RMR-CONDITIONS, RMR-ISSUEBOOK, RMR-FEESCHEDULE")
+  (princ "\nPractice: RMR-RESOURCE, RMR-INFOMGMT, RMR-RISKCOST, RMR-COMPETENCY")
+  (princ "\nPractice: RMR-OPSREPORT")
   (princ)
 )
 
@@ -1855,6 +1895,7 @@
       ((= (strcase group) "PROCUREMENT") "PROCUREMENT")
       ((= (strcase group) "HANDOVER") "HANDOVER")
       ((= (strcase group) "PORTFOLIO") "PORTFOLIO")
+      ((= (strcase group) "PRACTICE") "PRACTICE")
       ((= (strcase group) "ANNOTATION") "ANNOTATION")
       ((= (strcase group) "PRESENTATION") "PRESENTATION")
       (T "CONTROL")
@@ -1899,7 +1940,7 @@
       (RMR:Text (RMR:PT+ base 0.0 4.0) "CONSULTANT 2D COLOUR STANDARD" 2.5 "RMR-HEAD" "RMR-A-TEXT" *RMR-BRAND-INK*)
       (RMR:Line (RMR:PT+ base 0.0 1.5) (RMR:PT+ base 260.0 1.5) "RMR-A-FRAME" *RMR-BRAND-TEAL*)
       (setq y (- y 6.0))
-      (foreach group '("CONTROL" "MAIN THEME" "FURNITURE" "STRUCTURAL" "PLUMBING" "FACILITY" "SUSTAINABILITY" "SITE" "PROCUREMENT" "HANDOVER" "PORTFOLIO" "ANNOTATION" "PRESENTATION")
+      (foreach group '("CONTROL" "MAIN THEME" "FURNITURE" "STRUCTURAL" "PLUMBING" "FACILITY" "SUSTAINABILITY" "SITE" "PROCUREMENT" "HANDOVER" "PORTFOLIO" "PRACTICE" "ANNOTATION" "PRESENTATION")
         (setq first T)
         (foreach spec *RMR-LAYER-SPECS*
           (if (= (strcase (nth 1 spec)) group)
@@ -3470,6 +3511,17 @@
   (princ "\n  RMR-DECISIONLOG    Client decision log with a CSV export")
   (princ "\n  RMR-PORTREPORT     Portfolio and briefing report")
   (princ "\n")
+  (princ "\n Practice operations suite")
+  (princ "\n  RMR-FEASIBILITY    Feasibility appraisal scored on net benefit per month")
+  (princ "\n  RMR-CONDITIONS     Planning condition tracker with due months")
+  (princ "\n  RMR-ISSUEBOOK      Drawing issue book with revision ages")
+  (princ "\n  RMR-FEESCHEDULE    Fee and invoice schedule by stage")
+  (princ "\n  RMR-RESOURCE       Resource plan with utilisation and cost")
+  (princ "\n  RMR-INFOMGMT       ISO 19650 information management check")
+  (princ "\n  RMR-RISKCOST       Risk allowance, expected and residual")
+  (princ "\n  RMR-COMPETENCY     Competency matrix and training gaps")
+  (princ "\n  RMR-OPSREPORT      Practice operations report")
+  (princ "\n")
   (princ "\n Editable tables near the top of this file")
   (princ "\n  *RMR-LAYER-SPECS*    layer palette and group structure")
   (princ "\n  *RMR-TEXT-STYLES*    fonts, width factors and obliques")
@@ -3555,6 +3607,14 @@
   (princ "\n  *RMR-STAKE-SPECS*     stakeholders, influence, interest and strategy")
   (princ "\n  *RMR-STAGE-SPECS*     stages with start and end months")
   (princ "\n  *RMR-KPI-SPECS*       KPI targets, actuals, units and direction")
+  (princ "\n  *RMR-FEASIBILITY-SPECS* schemes, land, build, fees and benefit")
+  (princ "\n  *RMR-CONDITION-SPECS* planning conditions, due months and owners")
+  (princ "\n  *RMR-ISSUE-BOOK-SPECS* drawing issues with dates and recipients")
+  (princ "\n  *RMR-FEE-SPECS*       fee stages, percentages and invoices")
+  (princ "\n  *RMR-RESOURCE-SPECS*  roles, people, hours, rates and weeks")
+  (princ "\n  *RMR-ISO-SPECS*       ISO 19650 requirements and status")
+  (princ "\n  *RMR-RISK-COST-SPECS* risks with probability, impact and response")
+  (princ "\n  *RMR-COMPETENCY-SPECS* people, competencies and required levels")
   (princ "\n")
   (princ "\n Add a personal palette by appending a layer spec:")
   (princ "\n  (\"RMR-X-ITEM\" \"MY GROUP\" (R G B) \"Continuous\" 18 \"Description\")")
@@ -9460,6 +9520,9 @@
       ("PORTFOLIO" "RMR-PORTFOLIO RMR-BRIEFCHECK RMR-OPTIONS RMR-RISKREG"
        "RMR-STAKE RMR-STAGEPLAN RMR-KPISCORECARD RMR-DECISIONLOG"
        "RMR-PORTREPORT")
+      ("PRACTICE" "RMR-FEASIBILITY RMR-CONDITIONS RMR-ISSUEBOOK"
+       "RMR-FEESCHEDULE RMR-RESOURCE RMR-INFOMGMT RMR-RISKCOST"
+       "RMR-COMPETENCY RMR-OPSREPORT")
       ("SUSTAINABILITY" "RMR-FABRIC RMR-UVALUES RMR-THERMBRIDGE RMR-ENERGYDEMAND"
        "RMR-CARBON RMR-PV RMR-WATER RMR-DAYLIGHT RMR-OVERHEAT RMR-LZC"
        "RMR-EMBODIED RMR-ESREPORT")
@@ -9514,7 +9577,7 @@
     (progn
       (princ (strcat "\nWritten: " path))
       (princ (strcat "\n" (itoa count)
-                     " commands across 24 pull-down sections."))
+                     " commands across 25 pull-down sections."))
       (princ "\nLoad it with MENULOAD, or CUILOAD for newer builds.")
     )
     (princ "\nCould not write the menu file.")
@@ -10829,6 +10892,13 @@
   (princ)
 )
 
+
+;;; =====================================================================
+;;; PRO 19.0 PRACTICE OPERATIONS SUITE
+;;; Feasibility appraisals, planning conditions, the drawing issue book,
+;;; fee and invoice stages, resource utilisation, ISO 19650 information
+;;; management, the risk allowance, the competency matrix and the report.
+;;; =====================================================================
 
 ;;; =====================================================================
 ;;; PRO 18.0 PORTFOLIO AND BRIEFING SUITE
@@ -16744,6 +16814,859 @@
   )
   (princ)
 )
+)
+
+;;; ============================================================================
+;;; 19.0 PRACTICE OPERATIONS SUITE - editable tables
+;;; ============================================================================
+
+;;; Feasibility options: (Code Scheme Land Build Fees Months Benefit Note)
+;;; The appraisal scores net value per month against the best net value.
+(setq *RMR-FEASIBILITY-SPECS*
+  '(
+    ("A" "Refurbish as found"         "620000"  "1240000" "186000" "15" "58" "Keeps the frame and the tenants")
+    ("B" "Refurbish and extend"       "760000"  "1680000" "252000" "18" "71" "Two extra homes at the rear")
+    ("C" "Demolish and rebuild"       "820000"  "2150000" "322000" "24" "84" "New frame, longest programme")
+    ("D" "Deep retrofit and infill"   "700000"  "1520000" "228000" "17" "66" "Fabric first, lowest running cost")
+  )
+)
+
+;;; Planning conditions: (Ref Condition Due Status Owner)
+(setq *RMR-CONDITION-SPECS*
+  '(
+    ("PC-01" "Submit the materials schedule"            "2026-11" "OPEN"   "Architect")
+    ("PC-02" "Drainage design to be approved"           "2026-12" "OPEN"   "Civil engineer")
+    ("PC-03" "Construction traffic management plan"     "2026-10" "OPEN"   "Contractor")
+    ("PC-04" "Landscaping scheme before occupation"     "2027-08" "OPEN"   "Landscape")
+    ("PC-05" "Archaeological watching brief"            "2026-09" "CLOSED" "Consultant")
+    ("PC-06" "Bat and bird box scheme"                  "2027-05" "OPEN"   "Ecologist")
+    ("PC-07" "Surface water attenuation as built"       "2027-06" "OPEN"   "Civil engineer")
+    ("PC-08" "Travel plan review after one year"        "2028-06" "OPEN"   "Consultant")
+  )
+)
+
+;;; Drawing issues: (Number Title Revision Purpose Issued To)
+(setq *RMR-ISSUE-BOOK-SPECS*
+  '(
+    ("A-101" "General arrangement, ground floor" "P05" "2026-09-04" "Client"    "2026-09-04")
+    ("A-102" "General arrangement, first floor"  "P04" "2026-08-14" "Contractor" "2026-08-14")
+    ("A-201" "Elevations"                        "P03" "2026-07-21" "Client"    "2026-07-21")
+    ("A-301" "Sections"                          "P03" "2026-07-21" "Client"    "2026-07-21")
+    ("S-101" "Foundation and substructure"       "C02" "2026-09-18" "Contractor" "2026-09-18")
+    ("S-201" "Roof framing"                      "C01" "2026-09-11" "Contractor" "2026-09-11")
+    ("M-101" "Drainage layout"                   "P02" "2026-06-30" "Authority"  "2026-06-30")
+    ("E-101" "Electrical layout"                 "C01" "2026-09-25" "Contractor" "2026-09-25")
+    ("A-501" "Door and window schedule"          "P02" "2026-05-19" "Supplier"   "2026-05-19")
+    ("L-101" "Landscape layout"                  "P01" "2026-03-12" "Client"     "2026-03-12")
+  )
+)
+
+;;; Fee stages: (Stage Title FeePercent Due Invoice Status)
+(setq *RMR-FEE-SPECS*
+  '(
+    ("0"  "Strategic definition"     "4"   "2025-12" "INV-2601" "PAID")
+    ("1"  "Preparation and brief"    "8"   "2026-03" "INV-2604" "PAID")
+    ("2"  "Concept design"           "15"  "2026-06" "INV-2607" "PAID")
+    ("3"  "Spatial coordination"     "20"  "2026-09" "INV-2610" "DUE")
+    ("4"  "Technical design"         "25"  "2026-12" "INV-2701" "PENDING")
+    ("5"  "Manufacture and tender"   "12"  "2027-04" "INV-2705" "PENDING")
+    ("6"  "Handover"                 "6"   "2027-07" "INV-2708" "PENDING")
+    ("7"  "In use and aftercare"     "10"  "2028-06" "INV-2807" "PENDING")
+  )
+)
+
+;;; Resource plan: (Role People HoursPerWeek Rate Weeks)
+(setq *RMR-RESOURCE-SPECS*
+  '(
+    ("Architect"          "2" "30" "92" "78")
+    ("Technologist"       "1" "37" "62" "56")
+    ("Structural engineer" "1" "18" "84" "40")
+    ("Services engineer"  "1" "16" "88" "38")
+    ("Civil engineer"     "1" "10" "92" "26")
+    ("Quantity surveyor"  "1" "12" "78" "44")
+    ("Landscape architect" "1" "8" "68" "18")
+    ("Principal designer" "1" "6" "96" "30")
+  )
+)
+
+;;; ISO 19650 information requirements: (Ref Requirement Standard Status Owner)
+(setq *RMR-ISO-SPECS*
+  '(
+    ("IR-01" "Exchange information requirements agreed"  "ISO 19650-2" "DONE"    "Client")
+    ("IR-02" "BIM execution plan issued"                 "ISO 19650-2" "DONE"    "Information manager")
+    ("IR-03" "Common data environment live"              "ISO 19650-2" "DONE"    "Information manager")
+    ("IR-04" "Model production and delivery table"       "ISO 19650-2" "PARTIAL" "Lead designer")
+    ("IR-05" "Task information delivery plan"            "ISO 19650-2" "PARTIAL" "Each task team")
+    ("IR-06" "Master information delivery plan"          "ISO 19650-2" "OPEN"    "Information manager")
+    ("IR-07" "Asset information model at handover"       "ISO 19650-3" "OPEN"    "Contractor")
+    ("IR-08" "Security minded approach recorded"         "ISO 19650-5" "OPEN"    "Client")
+  )
+)
+
+;;; Risk allowance: (Ref Risk Probability Impact Response Owner)
+;;; Probability and impact are money; the response drives the residual.
+(setq *RMR-RISK-COST-SPECS*
+  '(
+    ("CR-01" "Ground conditions worse than the survey" "0.30" "180000" "TRANSFER"  "Engineer")
+    ("CR-02" "Planning consent delayed by a quarter"   "0.25" "120000" "MITIGATE"  "Architect")
+    ("CR-03" "Steel price rises before the order"      "0.40" "95000"  "MITIGATE"  "QS")
+    ("CR-04" "Existing frame needs temporary works"    "0.20" "140000" "AVOID"     "Contractor")
+    ("CR-05" "Utility diversion overruns"              "0.35" "65000"  "TRANSFER"  "Contractor")
+    ("CR-06" "Listed building conditions added"        "0.15" "80000"  "MITIGATE"  "Architect")
+    ("CR-07" "Tender returns above the cost plan"      "0.45" "210000" "ACCEPT"    "QS")
+    ("CR-08" "Flood risk raises the drainage design"   "0.20" "55000"  "MITIGATE"  "Civil engineer")
+  )
+)
+
+;;; Competency matrix: (Person Role Competency Level Required)
+(setq *RMR-COMPETENCY-SPECS*
+  '(
+    ("A. Rahman"  "Architect"          "Fire safety"          "4" "4")
+    ("A. Rahman"  "Architect"          "Accessibility"        "3" "3")
+    ("S. Chowdhury" "Technologist"     "Fire safety"          "3" "4")
+    ("S. Chowdhury" "Technologist"     "Building regulations" "4" "3")
+    ("M. Islam"   "Structural engineer" "Temporary works"     "4" "4")
+    ("M. Islam"   "Structural engineer" "Eurocode 2"          "3" "3")
+    ("R. Akter"   "Services engineer"  "Energy modelling"     "4" "4")
+    ("R. Akter"   "Services engineer"  "Sprinkler design"     "2" "3")
+    ("T. Hasan"   "Quantity surveyor"  "Cost planning"        "4" "4")
+    ("T. Hasan"   "Quantity surveyor"  "Contract administration" "3" "3")
+  )
+)
+
+;;; Registers for the assessment commands.
+(setq *RMR-FEASIBILITY-LOG* nil)
+(setq *RMR-ISSUE-LOG* nil)
+(setq *RMR-OPS-LOG* nil)
+
+;;; ----------------------------------------------------------------------------
+;;; Helpers: dated arithmetic, ageing, utilisation and audit scoring
+;;; ----------------------------------------------------------------------------
+
+(defun RMR:DaySerial (date / year month day)
+  ;; Days since 1970-01-01 from a YYYY-MM-DD string, ignoring leap seconds.
+  (if (and date (>= (strlen date) 10))
+    (progn
+      (setq year (atoi (substr date 1 4)))
+      (setq month (atoi (substr date 6 2)))
+      (setq day (atoi (substr date 9 2)))
+      (+ (* (- year 1970) 365)
+         (/ (- year 1973) 4)
+         (nth (1- month)
+              '(0 31 59 90 120 151 181 212 243 273 304 334))
+         day
+         (if (and (> month 2) (= (rem year 4) 0)) 1 0)
+      )
+    )
+    0
+  )
+)
+
+(defun RMR:DaysBetween (from to)
+  ;; Calendar days from one date to another, signed.
+  (- (RMR:DaySerial to) (RMR:DaySerial from))
+)
+
+(defun RMR:AgingBand (days)
+  (cond
+    ((< days 0) "FUTURE")
+    ((<= days 30) "0 TO 30")
+    ((<= days 60) "31 TO 60")
+    ((<= days 90) "61 TO 90")
+    (T "OVER 90")
+  )
+)
+
+(defun RMR:ValueBand (score)
+  ;; Appraisal bands on the combined score: 95 and above is protect, then
+  ;; maintain, review, and redesign below 75.
+  (cond
+    ((>= score 95.0) "PROTECT")
+    ((>= score 85.0) "MAINTAIN")
+    ((>= score 75.0) "REVIEW")
+    (T "REDESIGN")
+  )
+)
+
+(defun RMR:AuditVerdict (score)
+  (cond
+    ((>= score 90.0) "CERTIFIED")
+    ((>= score 75.0) "SOUND")
+    ((>= score 60.0) "IMPROVE")
+    (T "AT RISK")
+  )
+)
+
+(defun RMR:FeasibilityNet (spec / land build fees)
+  (setq land (atof (nth 2 spec)))
+  (setq build (atof (nth 3 spec)))
+  (setq fees (atof (nth 4 spec)))
+  (- (+ land build fees))
+)
+
+(defun RMR:FeasibilityScore (spec best cheapest / months rate net)
+  ;; Half the score is benefit delivered per month, half is how close the
+  ;; outlay is to the cheapest scheme, so a fast cheap scheme can win.
+  (setq months (max 1 (atof (nth 5 spec))))
+  (setq rate (/ (* 1000.0 (atof (nth 6 spec))) months))
+  (setq net (RMR:FeasibilityNet spec))
+  (+ (* 50.0 (/ rate (max best 1.0)))
+     (* 50.0 (/ cheapest (max net 1.0)))
+  )
+)
+
+(defun RMR:CheapestNet (options / best spec net)
+  (setq best 0.0)
+  (foreach spec options
+    (setq net (RMR:FeasibilityNet spec))
+    (if (or (= best 0.0) (< net best)) (setq best net))
+  )
+  best
+)
+
+(defun RMR:BestFeasibility (options / best spec rate)
+  (setq best 0.0)
+  (foreach spec options
+    (setq rate (/ (* 1000.0 (atof (nth 6 spec)))
+                  (max 1 (atof (nth 5 spec)))))
+    (if (> rate best) (setq best rate))
+  )
+  best
+)
+
+(defun RMR:StageFee (percent fee)
+  ;; Percent of the fee, so a 15 pc stage on a 186,000 fee returns 27,900.
+  (* (atof fee) (/ (atof percent) 100.0))
+)
+
+(defun RMR:Take (items count / out index)
+  ;; The first count items, or the whole list when it is shorter.
+  (setq out '())
+  (setq index 0)
+  (foreach item items
+    (if (< index count) (setq out (append out (list item))))
+    (setq index (1+ index))
+  )
+  out
+)
+
+(defun RMR:Utilisation (spec / people hours rate weeks capacity load)
+  (setq people (atof (nth 1 spec)))
+  (setq hours (atof (nth 2 spec)))
+  (setq weeks (atof (nth 4 spec)))
+  (setq capacity (* people weeks 37.5))
+  (if (> capacity 0.0) (* 100.0 (/ (* people hours weeks) capacity)) 0.0)
+)
+
+(defun RMR:ResidualRisk (probability impact response / factor)
+  (setq factor
+    (cond
+      ((= (strcase response) "AVOID") 0.10)
+      ((= (strcase response) "MITIGATE") 0.55)
+      ((= (strcase response) "TRANSFER") 0.70)
+      (T 1.00)
+    )
+  )
+  (* (atof probability) (atof impact) factor)
+)
+
+(defun RMR:CompetencyGap (level required / gap)
+  (setq gap (- (atoi required) (atoi level)))
+  (if (> gap 0) gap 0)
+)
+;;; ----------------------------------------------------------------------------
+;;; 1. Feasibility appraisal
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-FEASIBILITY (/ base s rows row head colw cy best cheapest
+                          total score net)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq total 0.0)
+  (setq best (RMR:BestFeasibility *RMR-FEASIBILITY-SPECS*))
+  (setq cheapest (RMR:CheapestNet *RMR-FEASIBILITY-SPECS*))
+  ;; second pass: score every option against the best rate in the table
+  (foreach row *RMR-FEASIBILITY-SPECS*
+    (setq net (RMR:FeasibilityNet row))
+    (setq total (+ total net))
+    (setq score (RMR:FeasibilityScore row best cheapest))
+    (setq rows
+      (append rows
+        (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 24)
+                    (RMR:Money (atof (nth 2 row)))
+                    (RMR:Money (atof (nth 3 row)))
+                    (RMR:Money net)
+                    (strcat (nth 5 row) " mo")
+                    (RMR:Num score 0)
+                    (RMR:ValueBand score)))))
+  )
+  (setq base (getpoint "\nTop-left corner of the feasibility appraisal: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "FEASIBILITY APPRAISAL  |  RMR-FEASIBILITY" (* 3.4 s)
+                "RMR-HEAD" "RMR-OP-FEAS" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "half the score is benefit per month, half is how close the outlay is to the cheapest scheme"
+                (* 1.9 s) "RMR-NOTE" "RMR-OP-FEAS" *RMR-BRAND-SLATE*)
+      (setq head (list "OPT" "SCHEME" "LAND" "BUILD" "NET" "TIME" "SCORE" "BAND"))
+      (setq colw (list (* 16.0 s) (* 62.0 s) (* 32.0 s) (* 34.0 s)
+                       (* 34.0 s) (* 20.0 s) (* 20.0 s) (* 26.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat "COMBINED LAND, BUILD AND FEES  " (RMR:Money total))
+                (* 2.4 s) "RMR-NUMBER" "RMR-OP-FEAS" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 18.0 s)))
+                "the net column is the outlay: the appraisal ranks the schemes, it does not price the land"
+                (* 1.9 s) "RMR-NOTE" "RMR-OP-FEAS" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nFeasibility: " (itoa (length rows)) " options, "
+                     (RMR:Money total) " combined."))
+      (setq *RMR-FEASIBILITY-LOG*
+        (append *RMR-FEASIBILITY-LOG*
+                (list (list "FEASIBILITY" (itoa (length rows))
+                            (RMR:Money total) ""))))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "FEASIBILITY" (itoa (length rows))
+                            (RMR:Money total) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 2. Planning condition tracker
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-CONDITIONS (/ base s rows row head colw cy due open closed
+                         overdue ym)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq open 0)
+  (setq closed 0)
+  (setq overdue 0)
+  (foreach row *RMR-CONDITION-SPECS*
+    (setq ym (RMR:YearMonth (nth 2 row)))
+    (setq due (RMR:DueStatus ym))
+    (if (= (strcase (nth 3 row)) "CLOSED")
+      (progn
+        (setq closed (1+ closed))
+        (setq due "CLOSED")
+      )
+      (progn
+        (setq open (1+ open))
+        (if (= due "OVERDUE") (setq overdue (1+ overdue)))
+      )
+    )
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 34)
+                               (RMR:MonthText ym) due
+                               (RMR:Shorten (nth 4 row) 16)))))
+  )
+  (setq base (getpoint "\nTop-left corner of the planning tracker: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "PLANNING CONDITIONS  |  RMR-CONDITIONS" (* 3.4 s)
+                "RMR-HEAD" "RMR-OP-COND" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "due month compared with this month: OK, DUE inside the next month, OVERDUE past it"
+                (* 1.9 s) "RMR-NOTE" "RMR-OP-COND" *RMR-BRAND-SLATE*)
+      (setq head (list "REF" "CONDITION" "DUE" "STATUS" "OWNER"))
+      (setq colw (list (* 20.0 s) (* 108.0 s) (* 26.0 s) (* 26.0 s)
+                       (* 34.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat (itoa open) " OPEN  |  " (itoa overdue)
+                        " OVERDUE  |  " (itoa closed)
+                        " CLOSED  |  INVOICE " (RMR:MonthText (RMR:YearMonth "2026-10")))
+                (* 2.6 s) "RMR-NUMBER" "RMR-OP-COND"
+                (if (> overdue 0) *RMR-BRAND-TERRA* *RMR-BRAND-TEAL*))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 17.0 s)))
+                "a closed condition keeps its close date in the table, not in this drawing"
+                (* 1.9 s) "RMR-NOTE" "RMR-OP-COND" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nPlanning conditions: " (itoa open) " open, "
+                     (itoa overdue) " overdue."))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "CONDITIONS" (itoa open) (itoa overdue) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 3. Drawing issue book
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-ISSUEBOOK (/ base s rows row head colw cy issued late
+                        purpose title num when spec)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq issued 0)
+  (setq late 0)
+  (setq title (RMR:PromptText "Sheet or set title" "Riverside residence"))
+  (setq purpose (RMR:PromptKeyword "Issue purpose"
+                                   "Information Review Approval Construction"
+                                   "Construction"))
+  (setq when (RMR:TodayDate))
+  (setq num (RMR:PromptInt "How many drawings are in this issue" 6))
+  (setq num (max 1 (min num 10)))
+  (princ (strcat "\nIssue book: " (itoa num) " drawings for " purpose
+                 " to " title "."))
+  (foreach spec (RMR:Take *RMR-ISSUE-BOOK-SPECS* num)
+    (setq rows
+      (append rows
+        (list (list (nth 0 spec) (RMR:Shorten (nth 1 spec) 32)
+                    (nth 2 spec)
+                    (RMR:AgingBand (RMR:DaysBetween (nth 5 spec) when))
+                    (RMR:Shorten (nth 4 spec) 14)))))
+  )
+  (foreach row rows
+    (setq issued (1+ issued))
+    (if (= (nth 3 row) "OVER 90") (setq late (1+ late)))
+  )
+  ;; the period and age are re-derived from the table, never from the row
+  (setq rows
+    (mapcar
+      '(lambda (row)
+         (list (nth 0 row) (nth 1 row) (nth 2 row)
+               (RMR:IssueStatus (nth 2 row) (nth 3 row))))
+      (RMR:Take *RMR-ISSUE-BOOK-SPECS* num)))
+  (setq late 0)
+  (foreach row rows
+    (if (wcmatch (strcase (nth 3 row)) "*LATE")
+      (setq late (1+ late)))
+  )
+  (setq base (getpoint "\nTop-left corner of the issue book: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "DRAWING ISSUE BOOK  |  RMR-ISSUEBOOK" (* 3.4 s)
+                "RMR-HEAD" "RMR-OP-ISSUE" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                (strcat (strcase purpose) "  |  " (RMR:Shorten title 40)
+                        "  |  issued " when)
+                (* 1.9 s) "RMR-NOTE" "RMR-OP-ISSUE" *RMR-BRAND-SLATE*)
+      (setq head (list "SHEET" "TITLE" "REV" "PERIOD  |  AGE  |  STATE"))
+      (setq colw (list (* 22.0 s) (* 78.0 s) (* 22.0 s) (* 82.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat (itoa issued) " DRAWINGS ISSUED  |  " (itoa late)
+                        " NOT REVISED IN 90 DAYS  |  " (strcase purpose))
+                (* 2.4 s) "RMR-NUMBER" "RMR-OP-ISSUE"
+                (if (> late 0) *RMR-BRAND-TERRA* *RMR-BRAND-TEAL*))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 17.0 s)))
+                "the age column counts from the issue date in the table to today"
+                (* 1.9 s) "RMR-NOTE" "RMR-OP-ISSUE" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nIssue book: " (itoa issued) " drawings, "
+                     (itoa late) " beyond 90 days."))
+      (setq *RMR-ISSUE-LOG*
+        (append *RMR-ISSUE-LOG*
+                (list (list purpose (itoa issued) when (itoa late)))))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "ISSUEBOOK" (itoa issued) purpose ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 4. Fee and invoice schedule
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-FEESCHEDULE (/ base s rows row head colw cy fee pct value
+                          paid total invoiced ym band status)
+  (RMR:EnsureReady)
+  (setq fee (RMR:ProjectValue "FEE" "186000"))
+  (setq total 0.0)
+  (setq paid 0.0)
+  (setq invoiced 0.0)
+  (setq rows '())
+  (foreach row *RMR-FEE-SPECS*
+    (setq pct (atof (nth 2 row)))
+    (setq value (RMR:StageFee (nth 2 row) fee))
+    (setq total (+ total value))
+    (setq ym (RMR:YearMonth (nth 3 row)))
+    (setq band (RMR:DueStatus ym))
+    (setq status (strcase (nth 5 row)))
+    (cond
+      ((= status "PAID")
+        (setq paid (+ paid value))
+        (setq invoiced (+ invoiced value))
+      )
+      ((= status "DUE")
+        (setq invoiced (+ invoiced value))
+        (if (= band "OVERDUE") (setq status "DUE NOW"))
+      )
+      ((= band "OVERDUE") (setq status "LATE"))
+      ((= band "DUE") (setq status "DUE"))
+    )
+    (setq rows
+      (append rows
+        (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 26)
+                    (strcat (nth 2 row) " pc")
+                    (RMR:MonthText ym)
+                    (RMR:Money value) (nth 4 row) status))))
+  )
+  (setq base (getpoint "\nTop-left corner of the fee schedule: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "FEE AND INVOICE SCHEDULE  |  RMR-FEESCHEDULE" (* 3.4 s)
+                "RMR-HEAD" "RMR-OP-FEE" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                (strcat "agreed fee " (RMR:Money fee)
+                        "  |  a stage is that percentage of the fee")
+                (* 1.9 s) "RMR-NOTE" "RMR-OP-FEE" *RMR-BRAND-SLATE*)
+      (setq head (list "ST" "STAGE" "PCT" "DUE" "VALUE" "INVOICE" "STATUS"))
+      (setq colw (list (* 14.0 s) (* 74.0 s) (* 20.0 s) (* 26.0 s)
+                       (* 38.0 s) (* 30.0 s) (* 26.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat "INVOICED  " (RMR:Money invoiced) "  |  PAID  "
+                        (RMR:Money paid) "  |  OUTSTANDING  "
+                        (RMR:Money (- invoiced paid)))
+                (* 2.4 s) "RMR-NUMBER" "RMR-OP-FEE" *RMR-BRAND-TEAL*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 17.0 s)))
+                (strcat "REMAINING TO INVOICE  " (RMR:Money (- total invoiced)))
+                (* 2.0 s) "RMR-NUMBER" "RMR-OP-FEE" *RMR-BRAND-INK*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 24.0 s)))
+                "fees are the value in *RMR-PROJECT* under FEE, or the fallback in the prompt"
+                (* 1.9 s) "RMR-NOTE" "RMR-OP-FEE" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nFee schedule: " (RMR:Money total) " across "
+                     (itoa (length rows)) " stages."))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "FEES" (RMR:Money total) (RMR:Money paid) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 5. Resource and utilisation plan
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-RESOURCE (/ base s rows row head colw cy hours cost util above
+                       peak)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq cost 0.0)
+  (setq hours 0.0)
+  (setq above 0)
+  (setq peak 0.0)
+  (foreach row *RMR-RESOURCE-SPECS*
+    (setq util (RMR:Utilisation row))
+    (setq hours (+ hours (* (atof (nth 1 row)) (atof (nth 2 row))
+                            (atof (nth 4 row)))))
+    (setq cost (+ cost (* (atof (nth 1 row)) (atof (nth 2 row))
+                          (atof (nth 4 row)) (atof (nth 3 row)))))
+    (if (> util peak) (setq peak util))
+    (if (> util 90.0) (setq above (1+ above)))
+    (setq rows (append rows
+                   (list (list (RMR:Shorten (nth 0 row) 22) (nth 1 row)
+                               (nth 2 row) (nth 3 row)
+                               (RMR:Num util 1) (nth 4 row)))))
+    (if (> util 100.0)
+      (princ (strcat "\n  " (nth 0 row) " is over 100 pc: "
+                     (RMR:Num util 1) " pc."))
+    )
+  )
+  (setq base (getpoint "\nTop-left corner of the resource plan: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "RESOURCE AND UTILISATION  |  RMR-RESOURCE" (* 3.4 s)
+                "RMR-HEAD" "RMR-OP-RES" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "utilisation is charged hours against 37.5 hours a week for the weeks in the table"
+                (* 1.9 s) "RMR-NOTE" "RMR-OP-RES" *RMR-BRAND-SLATE*)
+      (setq head (list "ROLE" "NO" "H/WK" "RATE" "UTIL" "WEEKS"))
+      (setq colw (list (* 70.0 s) (* 16.0 s) (* 22.0 s) (* 24.0 s)
+                       (* 26.0 s) (* 22.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat "CHARGED HOURS  " (RMR:Num hours 0) "  |  COST  "
+                        (RMR:Money cost))
+                (* 2.4 s) "RMR-NUMBER" "RMR-OP-RES" *RMR-BRAND-TEAL*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 18.0 s)))
+                (strcat "PEAK UTILISATION  " (RMR:Num peak 1)
+                        " pc  |  " (itoa above) " ROLE(S) ABOVE 90 pc")
+                (* 2.1 s) "RMR-NUMBER" "RMR-OP-RES"
+                (if (> above 0) *RMR-BRAND-TERRA* *RMR-BRAND-TEAL*))
+      (princ (strcat "\nResource plan: " (RMR:Num hours 0) " hours, "
+                     (RMR:Money cost) " cost."))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "RESOURCE" (RMR:Num hours 0) (RMR:Money cost) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 6. Information management check (ISO 19650)
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-INFOMGMT (/ base s rows row head colw cy done partial open
+                       score band status)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq done 0)
+  (setq partial 0)
+  (setq open 0)
+  (foreach row *RMR-ISO-SPECS*
+    (setq status (strcase (nth 3 row)))
+    (cond
+      ((= status "DONE") (setq done (1+ done)))
+      ((= status "PARTIAL") (setq partial (1+ partial)))
+      (T (setq open (1+ open)))
+    )
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 40)
+                               (nth 2 row) status
+                               (RMR:Shorten (nth 4 row) 18)))))
+  )
+  (setq score (* 100.0 (/ (+ done (* 0.5 partial)) (max 1 (length rows)))))
+  (setq band (RMR:AuditVerdict score))
+  (setq base (getpoint "\nTop-left corner of the information check: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "INFORMATION MANAGEMENT  |  RMR-INFOMGMT" (* 3.4 s)
+                "RMR-HEAD" "RMR-OP-ISO" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "ISO 19650 requirements out of the table, a partial counts as one half"
+                (* 1.9 s) "RMR-NOTE" "RMR-OP-ISO" *RMR-BRAND-SLATE*)
+      (setq head (list "REF" "REQUIREMENT" "STANDARD" "STATUS" "OWNER"))
+      (setq colw (list (* 18.0 s) (* 102.0 s) (* 34.0 s) (* 26.0 s)
+                       (* 36.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat (RMR:Num score 0) " PC  |  " band)
+                (* 3.2 s) "RMR-NUMBER" "RMR-OP-ISO"
+                (if (>= score 85.0) *RMR-BRAND-TEAL* *RMR-BRAND-TERRA*))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 18.0 s)))
+                (strcat (itoa done) " DONE  |  " (itoa partial) " PARTIAL  |  "
+                        (itoa open) " OPEN")
+                (* 2.1 s) "RMR-NUMBER" "RMR-OP-ISO" *RMR-BRAND-INK*)
+      (princ (strcat "\nInformation management: " (RMR:Num score 0) " pc, "
+                     band "."))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "INFOMGMT" (RMR:Num score 0) band ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 7. Risk allowance
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-RISKCOST (/ base s rows row head colw cy gross residual
+                       expected mitigate transfer accept avoid)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq gross 0.0)
+  (setq expected 0.0)
+  (setq residual 0.0)
+  (setq mitigate 0)
+  (setq transfer 0)
+  (setq accept 0)
+  (setq avoid 0)
+  (foreach row *RMR-RISK-COST-SPECS*
+    (setq gross (+ gross (atof (nth 3 row))))
+    (setq expected (+ expected (* (atof (nth 2 row)) (atof (nth 3 row)))))
+    (setq residual (+ residual (RMR:ResidualRisk (nth 2 row) (nth 3 row)
+                                                (nth 4 row))))
+    (cond
+      ((= (strcase (nth 4 row)) "AVOID") (setq avoid (1+ avoid)))
+      ((= (strcase (nth 4 row)) "TRANSFER") (setq transfer (1+ transfer)))
+      ((= (strcase (nth 4 row)) "ACCEPT") (setq accept (1+ accept)))
+      (T (setq mitigate (1+ mitigate)))
+    )
+    (setq rows (append rows
+                   (list (list (nth 0 row) (RMR:Shorten (nth 1 row) 34)
+                               (nth 2 row) (RMR:Money (atof (nth 3 row)))
+                               (nth 4 row)
+                               (RMR:Money (RMR:ResidualRisk (nth 2 row)
+                                                            (nth 3 row)
+                                                            (nth 4 row)))))))
+  )
+  (setq base (getpoint "\nTop-left corner of the risk allowance: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "RISK ALLOWANCE  |  RMR-RISKCOST" (* 3.4 s)
+                "RMR-HEAD" "RMR-OP-RISK" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "residual factors: avoid 0.10, mitigate 0.55, transfer 0.70, accept 1.00"
+                (* 1.9 s) "RMR-NOTE" "RMR-OP-RISK" *RMR-BRAND-SLATE*)
+      (setq head (list "REF" "RISK" "P" "IMPACT" "RESPONSE" "RESIDUAL"))
+      (setq colw (list (* 18.0 s) (* 88.0 s) (* 16.0 s) (* 38.0 s)
+                       (* 30.0 s) (* 38.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat "EXPECTED  " (RMR:Money expected) "  |  RESIDUAL  "
+                        (RMR:Money residual))
+                (* 2.4 s) "RMR-NUMBER" "RMR-OP-RISK" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 18.0 s)))
+                (strcat "GROSS EXPOSURE  " (RMR:Money gross) "  |  "
+                        (itoa mitigate) " MITIGATE  |  " (itoa transfer)
+                        " TRANSFER  |  " (itoa avoid) " AVOID  |  "
+                        (itoa accept) " ACCEPT")
+                (* 1.9 s) "RMR-NOTE" "RMR-OP-RISK" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nRisk allowance: expected " (RMR:Money expected)
+                     ", residual " (RMR:Money residual) "."))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "RISKCOST" (RMR:Money expected)
+                            (RMR:Money residual) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 8. Competency matrix
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-COMPETENCY (/ base s rows row head colw cy gaps people gap)
+  (RMR:EnsureReady)
+  (setq rows '())
+  (setq gaps 0)
+  (setq people '())
+  (foreach row *RMR-COMPETENCY-SPECS*
+    (setq gap (RMR:CompetencyGap (nth 3 row) (nth 4 row)))
+    (if (> gap 0) (setq gaps (1+ gaps)))
+    (if (not (member (nth 0 row) people))
+      (setq people (append people (list (nth 0 row))))
+    )
+    (setq rows (append rows
+                   (list (list (RMR:Shorten (nth 0 row) 16)
+                               (RMR:Shorten (nth 1 row) 22)
+                               (RMR:Shorten (nth 2 row) 24)
+                               (nth 3 row) (nth 4 row)
+                               (if (> gap 0) (strcat "+" (itoa gap)) "OK")))))
+  )
+  (setq base (getpoint "\nTop-left corner of the competency matrix: "))
+  (if base
+    (progn
+      (setq s (RMR:Scaled 1.0))
+      (RMR:Text base "COMPETENCY MATRIX  |  RMR-COMPETENCY" (* 3.4 s)
+                "RMR-HEAD" "RMR-OP-COMP" *RMR-BRAND-TERRA*)
+      (RMR:Text (RMR:PT+ base 0.0 (* -6.0 s))
+                "level against required level, 1 to 5: a positive gap is a training need"
+                (* 1.9 s) "RMR-NOTE" "RMR-OP-COMP" *RMR-BRAND-SLATE*)
+      (setq head (list "PERSON" "ROLE" "COMPETENCY" "LEVEL" "REQ" "GAP"))
+      (setq colw (list (* 42.0 s) (* 62.0 s) (* 66.0 s) (* 22.0 s)
+                       (* 18.0 s) (* 22.0 s)))
+      (setq cy (RMR:DocTable (RMR:PT+ base 0.0 (* -10.0 s)) nil nil head colw
+                             rows nil s))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 10.0 s)))
+                (strcat (itoa (length people)) " PEOPLE  |  " (itoa gaps)
+                        " COMPETENCY GAPS")
+                (* 2.4 s) "RMR-NUMBER" "RMR-OP-COMP"
+                (if (> gaps 0) *RMR-BRAND-TERRA* *RMR-BRAND-TEAL*))
+      (RMR:Text (RMR:PT+ base 0.0 (- cy (* 17.0 s)))
+                "the matrix is evidence of a review, not a certificate of competence"
+                (* 1.9 s) "RMR-NOTE" "RMR-OP-COMP" *RMR-BRAND-SLATE*)
+      (princ (strcat "\nCompetency: " (itoa (length people)) " people, "
+                     (itoa gaps) " gaps."))
+      (setq *RMR-OPS-LOG*
+        (append *RMR-OPS-LOG*
+                (list (list "COMPETENCY" (itoa (length people))
+                            (itoa gaps) ""))))
+    )
+  )
+  (princ)
+)
+
+;;; ----------------------------------------------------------------------------
+;;; 9. Practice operations report
+;;; ----------------------------------------------------------------------------
+(defun C:RMR-OPSREPORT (/ path lines row)
+  (RMR:EnsureReady)
+  (princ "\nRooMNRooF practice operations report.")
+  (setq path (getfiled "Save the practice operations report"
+                       "RooMNRooF_Practice_Operations.txt" "txt" 1))
+  (if path
+    (progn
+      (setq lines (list "RooMNRooF PRACTICE OPERATIONS REPORT"
+                        (strcat "Project: " (RMR:ProjectValue "PROJECT" ""))
+                        (strcat "Client: " (RMR:ProjectValue "CLIENT" ""))
+                        (strcat "Date: " (RMR:TodayDate))
+                        ""
+                        "FEASIBILITY"))
+      (foreach row *RMR-FEASIBILITY-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (nth 0 row) "  "
+                                      (RMR:PadRight (nth 1 row) 28)
+                                      (RMR:Money (RMR:FeasibilityNet row))
+                                      "  " (nth 5 row) " mo"))))
+      )
+      (setq lines (append lines (list "" "PLANNING CONDITIONS")))
+      (foreach row *RMR-CONDITION-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 8)
+                                      (RMR:PadRight (nth 1 row) 42)
+                                      (RMR:MonthText (RMR:YearMonth (nth 2 row)))
+                                      "  " (nth 3 row)))))
+      )
+      (setq lines (append lines (list "" "DRAWING ISSUES")))
+      (foreach row *RMR-ISSUE-BOOK-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 8)
+                                      (RMR:PadRight (nth 1 row) 40)
+                                      (RMR:PadRight (nth 2 row) 5)
+                                      (nth 3 row) "  " (nth 4 row)))))
+      )
+      (setq lines (append lines (list "" "FEES")))
+      (foreach row *RMR-FEE-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 4)
+                                      (RMR:PadRight (nth 1 row) 28)
+                                      (RMR:PadRight (nth 2 row) 4)
+                                      (RMR:PadRight (nth 3 row) 10)
+                                      (nth 5 row))))))
+      )
+      (setq lines (append lines (list "" "RESOURCES")))
+      (foreach row *RMR-RESOURCE-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 24)
+                                      (RMR:PadRight (nth 1 row) 4)
+                                      (RMR:PadRight (nth 2 row) 5)
+                                      (RMR:Num (RMR:Utilisation row) 1)
+                                      " pc util"))))
+      )
+      (setq lines (append lines (list "" "INFORMATION MANAGEMENT")))
+      (foreach row *RMR-ISO-SPECS*
+        (setq lines (append lines
+                        (list (strcat "  " (RMR:PadRight (nth 0 row) 8)
+                                      (RMR:PadRight (nth 1 row) 44)
+                                      (nth 3 row)))))
+      )
+      (setq lines (append lines (list "" "WORK THIS SESSION")))
+      (if *RMR-OPS-LOG*
+        (progn
+          (foreach row *RMR-OPS-LOG*
+            (setq lines (append lines
+                            (list (strcat "  " (RMR:PadRight (nth 0 row) 14)
+                                          (RMR:PadRight (nth 1 row) 16)
+                                          (RMR:PadRight (nth 2 row) 16)
+                                          (nth 3 row)))))
+        )
+        (setq lines (append lines (list "  Nothing recorded in this session.")))
+      )
+      (if (RMR:WriteLines path lines)
+        (princ (strcat "\nPractice report written: " path))
+        (princ "\nCould not write the report.")
+      )
+    )
+  )
+  (princ)
 )
 
 (princ (strcat "\nRooMNRooF " *RMR-VERSION* " loaded | " (itoa (length *RMR-LAYER-SPECS*)) " layers, "

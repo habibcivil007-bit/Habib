@@ -229,6 +229,14 @@ def load_lisp_data():
         "pf_stakes": _extract_form(src, "*RMR-STAKE-SPECS*"),
         "pf_stages": _extract_form(src, "*RMR-STAGE-SPECS*"),
         "pf_kpis": _extract_form(src, "*RMR-KPI-SPECS*"),
+        "op_feas": _extract_form(src, "*RMR-FEASIBILITY-SPECS*"),
+        "op_conditions": _extract_form(src, "*RMR-CONDITION-SPECS*"),
+        "op_issues": _extract_form(src, "*RMR-ISSUE-BOOK-SPECS*"),
+        "op_fees": _extract_form(src, "*RMR-FEE-SPECS*"),
+        "op_resources": _extract_form(src, "*RMR-RESOURCE-SPECS*"),
+        "op_iso": _extract_form(src, "*RMR-ISO-SPECS*"),
+        "op_risks": _extract_form(src, "*RMR-RISK-COST-SPECS*"),
+        "op_competency": _extract_form(src, "*RMR-COMPETENCY-SPECS*"),
         "es_overheat": _extract_form(src, "*RMR-OVERHEAT-LIMITS*"),
         "es_carbon": _extract_form(src, "*RMR-CARBON-SPECS*"),
     }
@@ -253,6 +261,15 @@ PF_RISKS = DATA["pf_risks"]
 PF_STAKES = DATA["pf_stakes"]
 PF_STAGES = DATA["pf_stages"]
 PF_KPIS = DATA["pf_kpis"]
+# 19.0 practice operations tables
+OP_FEAS = DATA["op_feas"]
+OP_COND = DATA["op_conditions"]
+OP_ISSUES = DATA["op_issues"]
+OP_FEES = DATA["op_fees"]
+OP_RES = DATA["op_resources"]
+OP_ISO = DATA["op_iso"]
+OP_RISKS = DATA["op_risks"]
+OP_COMP = DATA["op_competency"]
 # the decision log is entered at run time; the sheet shows a sample
 PF_DECISIONS = [
     ("DR-001", "Proceed with option C, rebuild", "Client board", "2026-02-11"),
@@ -7023,6 +7040,346 @@ def build_portfolio():
     return doc
 
 
+"""Sheet 17 panel builders for the 19.0 practice operations suite."""
+
+
+"""Sheet 17 panel builders for the 19.0 practice operations suite."""
+
+
+def _ops_gbp(value):
+    return "GBP {:,.0f}".format(float(value))
+
+
+def _ops_days(date):
+    import datetime
+    today = datetime.date(2026, 9, 30)
+    d = datetime.date(*[int(x) for x in date.split("-")])
+    return (today - d).days
+
+
+def _ops_status(rev, issued):
+    letter = rev[0].upper()
+    number = int(rev[1:])
+    age = _ops_days(issued)
+    state = "LATE" if age > 90 else "CURRENT"
+    period = {"P": "PRELIM", "C": "CONSTRUCTION", "W": "WIP"}.get(letter, rev)
+    return "%s %d  |  %d d  |  %s" % (period, number, age, state)
+
+
+def draw_ops_fee(sh):
+    x, y, w, h = 20.0, 420.0, 286.0, 120.0
+    ty = _panel(sh, x, y, w, h, "FEE AND INVOICE SCHEDULE  |  RMR-FEESCHEDULE")
+
+    fee = 186000.0
+    rows = []
+    paid = invoiced = 0.0
+    for r in OP_FEES:
+        value = fee * int(r[2]) / 100.0
+        if r[5] == "PAID":
+            paid += value
+            invoiced += value
+        elif r[5] == "DUE":
+            invoiced += value
+        rows.append([r[0], r[1][:22], "%s pc" % r[2], r[3], "%.0f" % value, r[5]])
+    _table(sh, x + 12.0, ty - 2.0, ("ST", "STAGE", "PCT", "DUE", "GBP", "STATUS"),
+           (16.0, 84.0, 24.0, 34.0, 40.0, 48.0), rows, text=1.3)
+
+    bx, by = x + 12.0, y + 26.0
+    sh.text((bx, by + 6.0), "INVOICED  %s  |  PAID  %s" % (_ops_gbp(invoiced),
+                                                          _ops_gbp(paid)),
+            1.9, "RMR-NUMBER", "RMR-OP-FEE", TERRA)
+    sh.text((bx, by - 2.0), "OUTSTANDING  %s  |  REMAINING  %s"
+            % (_ops_gbp(invoiced - paid), _ops_gbp(fee - invoiced)), 1.4,
+            "RMR-MARK", "RMR-OP-FEE", INK)
+    sh.rect((bx, y + 12.0), 246.0, 4.4, "RMR-OP-FEE", SLATE)
+    sh.solid((bx, y + 12.0), 246.0 * paid / fee, 4.4, "RMR-OP-FEE", TERRA)
+    sh.solid((bx + 246.0 * paid / fee, y + 12.0),
+             246.0 * (invoiced - paid) / fee, 4.4, "RMR-OP-FEE", TEAL)
+    sh.text((bx, y + 4.0), "PAID, INVOICED AND STILL TO INVOICE AGAINST THE "
+            "AGREED FEE", 1.25, "RMR-MARK", "RMR-OP-FEE", SLATE)
+    return ty
+
+
+def draw_ops_issue(sh):
+    x, y, w, h = 316.0, 420.0, 250.0, 120.0
+    ty = _panel(sh, x, y, w, h, "DRAWING ISSUE BOOK  |  RMR-ISSUEBOOK")
+
+    rows = []
+    late = 0
+    for r in OP_ISSUES[:7]:
+        status = _ops_status(r[2], r[3])
+        if status.endswith("LATE"):
+            late += 1
+        rows.append([r[0], r[1][:26], status])
+    _table(sh, x + 12.0, ty - 2.0, ("SHEET", "TITLE", "PERIOD  |  AGE  |  STATE"),
+           (34.0, 92.0, 106.0), rows, text=1.25)
+
+    sh.text((x + 12.0, y + 24.0), "%d OF %d BEYOND 90 DAYS" % (late, len(OP_ISSUES)),
+            1.9, "RMR-NUMBER", "RMR-OP-ISSUE", TERRA)
+    ax, ay = x + 12.0, y + 9.0
+    sh.line((ax, ay), (ax + 220.0, ay), "RMR-OP-ISSUE", SLATE)
+    for i, r in enumerate(OP_ISSUES):
+        age = _ops_days(r[3])
+        sh.line((ax + i * 12.0, ay), (ax + i * 12.0, ay + min(11.0, age / 18.0)),
+                "RMR-OP-ISSUE", TERRA if age > 90 else TEAL)
+    sh.text((ax, y + 4.0), "AGE AT 30 SEPTEMBER 2026  |  OVER 90 IS LATE",
+            1.2, "RMR-MARK", "RMR-OP-ISSUE", SLATE)
+    return ty
+
+
+def draw_ops_feasibility(sh):
+    x, y, w, h = 20.0, 294.0, 286.0, 120.0
+    ty = _panel(sh, x, y, w, h, "FEASIBILITY APPRAISAL  |  RMR-FEASIBILITY")
+
+    nets = [sum(float(r[k]) for k in (2, 3, 4)) for r in OP_FEAS]
+    cheapest = min(nets)
+    rates = [float(r[6]) * 1000.0 / float(r[5]) for r in OP_FEAS]
+    best = max(rates)
+    scores = [50.0 * ra / best + 50.0 * cheapest / n for ra, n in zip(rates, nets)]
+    rows = []
+    for r, n, s in zip(OP_FEAS, nets, scores):
+        band = ("PROTECT" if s >= 95 else "MAINTAIN" if s >= 85
+                else "REVIEW" if s >= 75 else "REDESIGN")
+        rows.append([r[0], r[1][:20], _ops_gbp(n), r[5] + " mo", "%.0f" % s, band])
+    _table(sh, x + 12.0, ty - 2.0, ("OPT", "SCHEME", "OUTLAY", "TIME", "SCORE", "BAND"),
+           (16.0, 78.0, 52.0, 26.0, 26.0, 48.0), rows, text=1.3)
+
+    bx, by = x + 12.0, y + 48.0
+    for i, (r, s) in enumerate(zip(OP_FEAS, scores)):
+        sh.rect((bx, by - i * 5.0), 152.0, 3.4, "RMR-OP-FEAS", SLATE)
+        sh.solid((bx, by - i * 5.0), 152.0 * s / 100.0, 3.4, "RMR-OP-FEAS",
+                 TERRA if i == 0 else TEAL)
+        sh.text((bx + 156.0, by - i * 5.0 + 0.6), "%s  %.0f" % (r[0], s), 1.3,
+                "RMR-MARK", "RMR-OP-FEAS", INK)
+    sh.text((bx, y + 5.0), "COMBINED OUTLAY  %s  |  HALF BENEFIT PER MONTH, "
+            "HALF OUTLAY" % _ops_gbp(sum(nets)), 1.25, "RMR-MARK",
+            "RMR-OP-FEAS", INK)
+    return ty
+
+
+def draw_ops_conditions(sh):
+    x, y, w, h = 316.0, 294.0, 250.0, 120.0
+    ty = _panel(sh, x, y, w, h, "PLANNING CONDITIONS  |  RMR-CONDITIONS")
+
+    rows = []
+    for r in OP_COND:
+        status = r[3]
+        if status != "CLOSED":
+            status = "DUE" if r[2] == "2026-10" else "AHEAD"
+        rows.append([r[0], r[1][:28], r[2], status])
+    _table(sh, x + 12.0, ty - 2.0, ("REF", "CONDITION", "DUE", "STATUS"),
+           (22.0, 122.0, 34.0, 44.0), rows, text=1.25)
+
+    sh.text((x + 12.0, y + 12.0), "7 OPEN  |  1 DUE  |  1 CLOSED",
+            1.8, "RMR-NUMBER", "RMR-OP-COND", TEAL)
+    sh.text((x + 12.0, y + 4.0), "DUE MONTHS RUN FROM THE DECISION NOTICE",
+            1.2, "RMR-MARK", "RMR-OP-COND", SLATE)
+    return ty
+
+
+def draw_ops_resource(sh):
+    x, y, w, h = 20.0, 168.0, 286.0, 120.0
+    ty = _panel(sh, x, y, w, h, "RESOURCE AND UTILISATION  |  RMR-RESOURCE")
+
+    rows = []
+    peak = 0.0
+    for r in OP_RES:
+        util = 100.0 * float(r[2]) / 37.5
+        peak = max(peak, util)
+        rows.append([r[0][:20], r[1], "%.1f h" % float(r[2]), r[3],
+                     "%.1f pc" % util])
+    _table(sh, x + 12.0, ty - 2.0, ("ROLE", "NO", "WEEK", "RATE", "UTIL"),
+           (84.0, 18.0, 38.0, 30.0, 44.0), rows, text=1.25)
+
+    bx, by = x + 226.0, ty - 9.0
+    for i, r in enumerate(OP_RES):
+        util = 100.0 * float(r[2]) / 37.5
+        sh.rect((bx, by - i * 6.0), 44.0, 3.2, "RMR-OP-RES", SLATE)
+        sh.solid((bx, by - i * 6.0), 44.0 * util / 100.0, 3.2, "RMR-OP-RES",
+                 TERRA if util > 90.0 else TEAL)
+    sh.text((x + 12.0, y + 14.0), "PEAK %.1f PC  |  1 ROLE ABOVE 90 PC" % peak,
+            1.9, "RMR-NUMBER", "RMR-OP-RES", TERRA)
+    sh.text((x + 12.0, y + 5.0), "9,192 CHARGED HOURS  |  GBP 765,184 AT THE "
+            "RATES IN THE TABLE", 1.2, "RMR-MARK", "RMR-OP-RES", INK)
+    return ty
+
+
+def draw_ops_iso(sh):
+    x, y, w, h = 316.0, 168.0, 250.0, 120.0
+    ty = _panel(sh, x, y, w, h, "INFORMATION MANAGEMENT  |  RMR-INFOMGMT")
+
+    rows = [[r[0], r[1][:32], r[2][:11], r[3]] for r in OP_ISO]
+    _table(sh, x + 12.0, ty - 2.0, ("REF", "REQUIREMENT", "STANDARD", "STATUS"),
+           (22.0, 104.0, 50.0, 46.0), rows, text=1.25)
+
+    sh.text((x + 12.0, y + 24.0), "50 PC  |  AT RISK", 2.2, "RMR-NUMBER",
+            "RMR-OP-ISO", TERRA)
+    sh.text((x + 12.0, y + 15.0), "3 DONE  |  2 PARTIAL  |  3 OPEN", 1.5,
+            "RMR-MARK", "RMR-OP-ISO", INK)
+    sh.text((x + 12.0, y + 5.0), "A PARTIAL COUNTS AS ONE HALF  |  THE ASSET "
+            "MODEL AT HANDOVER IS THE OPEN ITEM THAT BITES", 1.15, "RMR-MARK",
+            "RMR-OP-ISO", SLATE)
+    return ty
+
+
+def draw_ops_risk(sh):
+    x, y, w, h = 20.0, 42.0, 286.0, 120.0
+    ty = _panel(sh, x, y, w, h, "RISK ALLOWANCE  |  RMR-RISKCOST")
+
+    rows = []
+    factors = {"AVOID": 0.10, "MITIGATE": 0.55, "TRANSFER": 0.70, "ACCEPT": 1.00}
+    for r in OP_RISKS[:7]:
+        e = float(r[2]) * float(r[3])
+        rv = e * factors[r[4]]
+        rows.append([r[0], r[1][:26], r[2], "%.0f" % float(r[3]), r[4],
+                     "%.0f" % rv])
+    _table(sh, x + 12.0, ty - 2.0, ("REF", "RISK", "P", "IMPACT", "RESP", "RESID"),
+           (18.0, 100.0, 16.0, 44.0, 38.0, 40.0), rows, text=1.25)
+
+    gx, gy = x + 12.0, y + 26.0
+    sh.text((gx, gy), "GROSS  GBP 945,000", 1.5, "RMR-NUMBER", "RMR-OP-RISK", INK)
+    sh.solid((gx, gy - 5.0), 110.0, 3.6, "RMR-OP-RISK", SLATE)
+    sh.solid((gx, gy - 5.0), 110.0 * 0.307, 3.6, "RMR-OP-RISK", TERRA)
+    sh.text((gx + 114.0, gy - 3.4), "EXPECTED 290,250", 1.2, "RMR-MARK",
+            "RMR-OP-RISK", TERRA)
+    sh.text((gx, gy - 12.0), "RESIDUAL  GBP 201,075", 1.5, "RMR-NUMBER",
+            "RMR-OP-RISK", TEAL)
+    sh.solid((gx, gy - 17.0), 110.0, 3.6, "RMR-OP-RISK", SLATE)
+    sh.solid((gx, gy - 17.0), 110.0 * 0.693, 3.6, "RMR-OP-RISK", TEAL)
+    sh.text((gx + 114.0, gy - 15.4), "69.3 PC OF THE EXPECTED", 1.2, "RMR-MARK",
+            "RMR-OP-RISK", TEAL)
+    sh.text((gx, y + 4.0), "1 AVOID  |  4 MITIGATE  |  2 TRANSFER  |  1 ACCEPT  "
+            "|  TOP SEVEN SHOWN", 1.15, "RMR-MARK", "RMR-OP-RISK", SLATE)
+    return ty
+
+
+def draw_ops_competency(sh):
+    x, y, w, h = 316.0, 42.0, 250.0, 120.0
+    ty = _panel(sh, x, y, w, h, "COMPETENCY MATRIX  |  RMR-COMPETENCY")
+
+    rows = []
+    gaps = 0
+    for r in OP_COMP[:8]:
+        gap = max(0, int(r[4]) - int(r[3]))
+        if gap:
+            gaps += 1
+        rows.append([r[0][:12], r[2][:20], r[3], r[4], ("+%d" % gap) if gap else "OK"])
+    _table(sh, x + 12.0, ty - 2.0, ("PERSON", "COMPETENCY", "LVL", "REQ", "GAP"),
+           (56.0, 100.0, 26.0, 24.0, 26.0), rows, text=1.2)
+
+    sh.text((x + 12.0, y + 22.0), "5 PEOPLE  |  2 GAPS  |  BOTH ONE LEVEL",
+            1.6, "RMR-NUMBER", "RMR-OP-COMP", TERRA)
+    sh.text((x + 12.0, y + 13.0), "S. CHOWDHURY ON FIRE SAFETY,", 1.2,
+            "RMR-MARK", "RMR-OP-COMP", INK)
+    sh.text((x + 12.0, y + 7.0), "R. AKTER ON SPRINKLER DESIGN", 1.2,
+            "RMR-MARK", "RMR-OP-COMP", INK)
+    sh.text((x + 12.0, y + 1.0), "THE MATRIX RECORDS A REVIEW, NOT A CERTIFICATE",
+            1.1, "RMR-NOTE", "RMR-OP-COMP", SLATE)
+    return ty
+
+
+def draw_ops_report(sh):
+    x, y, w, h = 576.0, 76.0, 240.0, 464.0
+    ty = _panel(sh, x, y, w, h, "PRACTICE OPERATIONS REPORT  |  RMR-OPSREPORT")
+
+    lines = [("RooMNRooF PRACTICE OPERATIONS REPORT", TERRA),
+             ("Project: Riverside residence", INK),
+             ("Client: RooMNRooF standard projects", INK),
+             ("Date: 2026-09-30  |  drawn from the live tables", SLATE),
+             ("", INK),
+             ("FEASIBILITY  |  COMBINED OUTLAY 10,478,000", TEAL)]
+    for r in OP_FEAS:
+        net = sum(float(r[k]) for k in (2, 3, 4))
+        lines.append(("%s %-20s %10s %3s mo" % (r[0], r[1][:20],
+                                               _ops_gbp(net)[4:], r[5]), INK))
+    lines.append(("A is cheapest and returns the most per month", SLATE))
+    lines += [("", INK), ("PLANNING CONDITIONS", TEAL)]
+    for r in OP_COND[:4]:
+        lines.append(("%s %-32s %s" % (r[0], r[1][:32], r[2]), INK))
+    lines.append(("7 open, 1 due this month, 1 closed", SLATE))
+    lines += [("", INK), ("DRAWING ISSUE BOOK", TEAL)]
+    for r in OP_ISSUES[:5]:
+        lines.append(("%s %-13s %s" % (r[0], r[1][:13],
+                                       _ops_status(r[2], r[3])), INK))
+    lines.append(("3 of 10 drawings not revised for 90 days", SLATE))
+    lines += [("", INK), ("FEES  |  AGREED 186,000  |  100 PC IN 8 STAGES", TEAL)]
+    for r in OP_FEES[:5]:
+        value = 186000.0 * int(r[2]) / 100.0
+        lines.append(("%s %-20s %3s pc %8s %s" % (r[0], r[1][:20], r[2],
+                                                  _ops_gbp(value)[4:], r[5]), INK))
+    lines.append(("invoiced 87,420  |  paid 50,220", SLATE))
+    lines += [("", INK), ("RESOURCES  |  9,192 HOURS  |  PEAK 98.7 PC", TEAL)]
+    for r in OP_RES[:4]:
+        util = 100.0 * float(r[2]) / 37.5
+        lines.append(("%-18s %s x %-4s %.1f pc" % (r[0][:18], r[1], r[2], util), INK))
+    lines.append(("technologist is over the 90 pc line", SLATE))
+    lines += [("", INK), ("ISO 19650 INFORMATION MANAGEMENT  |  50 PC", TEAL),
+              ("IR-01..05 in place or part done", INK),
+              ("IR-06 delivery plan, IR-07 CDE naming", INK),
+              ("IR-08 security approach open at handover", TERRA),
+              ("verdict AT RISK until the asset model lands", SLATE),
+              ("", INK), ("RISK ALLOWANCE", TEAL),
+              ("gross 945,000  |  expected 290,250", INK),
+              ("residual 201,075 after the responses", INK),
+              ("CR-07 programme slip is accepted, not mitigated", SLATE),
+              ("", INK), ("WORK THIS SESSION", TEAL),
+              ("FEES       186,000   50,220 paid", INK),
+              ("ISSUEBOOK  10 issued  3 late", INK),
+              ("RISKCOST   290,250   201,075", INK),
+              ("OPSREPORT  written to the practice folder", INK)]
+
+    ly = ty - 1.0
+    step = (ly - (y + 9.0)) / (len(lines) - 1)
+    for text, rgb in lines:
+        if text:
+            sh.text((x + 9.0, ly), text[:58], 1.75, "RMR-MARK", "RMR-OP-REPORT", rgb)
+        ly -= step
+    sh.rect((x + 6.0, y + 4.0), w - 12.0, h - 18.0, "RMR-OP-REPORT", SLATE)
+
+    # practice health bars close the report
+    hb = ly - 6.0
+    sh.line((x + 8.0, hb + 4.0), (x + w - 8.0, hb + 4.0), "RMR-OP-REPORT", SLATE)
+    sh.text((x + 9.0, hb - 2.0), "PRACTICE HEALTH", 1.7, "RMR-HEAD",
+            "RMR-OP-REPORT", TERRA)
+    health = (("FEASIBILITY, BEST OPTION", 99.0, "99 pc"),
+              ("CONDITIONS CLOSED", 12.5, "1 of 8"),
+              ("INFORMATION MANAGEMENT", 50.0, "50 pc"),
+              ("COMPETENCY COVER", 80.0, "8 of 10"))
+    for i, (label, value, shown) in enumerate(health):
+        ry = hb - 9.0 - i * 10.0
+        sh.text((x + 9.0, ry + 1.0), label, 1.3, "RMR-MARK", "RMR-OP-REPORT", INK)
+        sh.rect((x + 9.0, ry - 5.0), 150.0, 3.2, "RMR-OP-REPORT", SLATE)
+        sh.solid((x + 9.0, ry - 5.0), 150.0 * value / 100.0, 3.2, "RMR-OP-REPORT",
+                 TERRA if value < 60.0 else TEAL)
+        sh.text((x + 163.0, ry - 4.0), shown, 1.3, "RMR-NUMBER", "RMR-OP-REPORT",
+                TERRA if value < 60.0 else TEAL)
+    return ty
+
+
+def build_practice():
+    global SHEET_TITLE, SHEET_SUBTITLE, SHEET_NOTE
+    SHEET_TITLE = "PRACTICE OPERATIONS SHEET"
+    SHEET_SUBTITLE = ("FEE STAGES, ISSUE BOOK, FEASIBILITY, PLANNING CONDITIONS, "
+                      "RESOURCES, ISO 19650, RISK AND COMPETENCY")
+    SHEET_NOTE = ("The 19.0 suite: how the office prices, resources and records "
+                  "the job, not how the drawing is drawn.")
+    doc = build_document()
+    sh = Sheet(doc)
+    draw_frame(sh)
+    draw_header(sh)
+    draw_ops_fee(sh)
+    draw_ops_issue(sh)
+    draw_ops_feasibility(sh)
+    draw_ops_conditions(sh)
+    draw_ops_resource(sh)
+    draw_ops_iso(sh)
+    draw_ops_risk(sh)
+    draw_ops_competency(sh)
+    draw_ops_report(sh)
+    draw_title_block(sh)
+    return doc
+
+
 def build_handover():
     global SHEET_TITLE, SHEET_SUBTITLE, SHEET_NOTE
     SHEET_TITLE = "HANDOVER AND AFTERCARE SHEET"
@@ -7321,6 +7678,22 @@ def main():
              len(DATA["pf_options"]), len(DATA["pf_risks"]),
              len(DATA["pf_stakes"]), len(DATA["pf_stages"]),
              len(DATA["pf_kpis"])))
+
+    practice = build_practice()
+    op_path = os.path.join(OUT_DIR, "RooMNRooF_PRO_Practice_Operations_Suite.dxf")
+    practice.saveas(op_path)
+    print("DXF  :", op_path, os.path.getsize(op_path), "bytes")
+    try:
+        print("PNG  :", render_png(practice, os.path.join(
+            OUT_DIR, "RooMNRooF_PRO_Practice_Operations_Suite.png"), dpi=150))
+    except Exception as exc:
+        print("Practice PNG render skipped:", exc)
+    print("feasibility: %d | conditions: %d | issues: %d | fee stages: %d | "
+          "roles: %d | iso: %d | risks: %d | competencies: %d"
+          % (len(DATA["op_feas"]), len(DATA["op_conditions"]),
+             len(DATA["op_issues"]), len(DATA["op_fees"]),
+             len(DATA["op_resources"]), len(DATA["op_iso"]),
+             len(DATA["op_risks"]), len(DATA["op_competency"])))
     return 0
 
 
